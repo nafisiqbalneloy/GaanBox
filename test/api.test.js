@@ -362,3 +362,14 @@ test('security headers are sent on pages and API responses', async () => {
     }
   });
 });
+
+test('sign-up enforces username and password limits', async () => {
+  await withServer(async call => {
+    const signup = (username, password) => call('/api/auth/signup', { method: 'POST', body: { username, password } });
+    assert.equal((await signup('okname', 'short')).status, 400);              // too short
+    assert.equal((await signup('okname', 'x'.repeat(201))).status, 400);      // too long (keeps scrypt cheap)
+    assert.equal((await signup('a', 'longenough1')).status, 400);             // username too short
+    assert.equal((await signup('okname', 'longenough1')).status, 201);        // valid
+    assert.equal((await signup('okname', 'longenough1')).status, 409);        // taken
+  });
+});
