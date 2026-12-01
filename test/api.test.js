@@ -351,3 +351,14 @@ test('song of the day: 404 when empty, stable per UTC day, rotates daily, skips 
   for (let i = 0; i < REPORT_LIMIT; i++) await store.report(picks[0], `reporter-${i}`);
   for (let i = 0; i < 3; i++) assert.notEqual(store.songOfTheDay(at(base + i)).id, picks[0]);
 });
+
+test('security headers are sent on pages and API responses', async () => {
+  await withServer(async call => {
+    for (const path of ['/', '/api/health']) {
+      const res = await call(path);
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff', path);
+      assert.equal(res.headers.get('referrer-policy'), 'no-referrer', path);
+      assert.match(res.headers.get('content-security-policy') || '', /default-src 'self'/, path);
+    }
+  });
+});
