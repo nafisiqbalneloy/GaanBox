@@ -47,6 +47,8 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     $('tab-btn-community').classList.toggle('active', community);
     $('tab-btn-mine').setAttribute('aria-selected', String(!community));
     $('tab-btn-community').setAttribute('aria-selected', String(community));
+    $('tab-btn-mine').tabIndex = community ? -1 : 0;       // only the active tab is in the tab order
+    $('tab-btn-community').tabIndex = community ? 0 : -1;
     if (community) reload();
   }
 
@@ -240,6 +242,15 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
 
   $('tab-btn-mine').addEventListener('click', () => showTab('mine'));
   $('tab-btn-community').addEventListener('click', () => showTab('community'));
+  // Arrow keys, Home and End move between tabs, as the ARIA tabs pattern expects.
+  document.querySelector('.tabs').addEventListener('keydown', event => {
+    const keys = { ArrowRight: 'community', ArrowLeft: 'mine', Home: 'mine', End: 'community' };
+    const target = keys[event.key];
+    if (!target) return;
+    event.preventDefault();
+    showTab(target);
+    $(`tab-btn-${target}`).focus();
+  });
   $('c-sort').addEventListener('change', reload);
   $('c-more').addEventListener('click', () => { page += 1; loadPage(); });
   let timer;
