@@ -373,3 +373,13 @@ test('sign-up enforces username and password limits', async () => {
     assert.equal((await signup('okname', 'longenough1')).status, 409);        // taken
   });
 });
+
+test('one person reporting a song many times does not hide it', async () => {
+  await withServer(async call => {
+    const s = (await (await call('/api/songs', { method: 'POST', body: song() })).json()).song;
+    for (let i = 0; i < REPORT_LIMIT + 2; i++) {
+      await call(`/api/songs/${s.id}/report`, { method: 'POST', headers: { 'X-Client-Id': 'same-person' } });
+    }
+    assert.equal((await (await call('/api/songs')).json()).total, 1);
+  }, { rateLimit: false });
+});
