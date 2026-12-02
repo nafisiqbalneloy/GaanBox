@@ -396,3 +396,45 @@ test('validation limits: exact boundaries pass, one over fails, only http(s) lin
     assert.ok(validateSong(song({ link })).error, link);
   }
 });
+
+test('odd pagination values are clamped instead of causing a server error', async () => {
+  await withServer(async call => {
+    await call('/api/songs', { method: 'POST', body: song() });
+    for (const q of ['pageSize=1.5', 'page=1.5&pageSize=3', 'page=1e308', 'page=Infinity', 'page=1e18', 'page=-2&pageSize=-2']) {
+      assert.equal((await call(`/api/songs?${q}`)).status, 200, q);
+    }
+  });
+});
+
+test('an unparseable request path is a 400, not a 500', async () => {
+  await withServer(async (call, base) => {
+    const http = require('node:http');
+    const status = await new Promise((resolve, reject) => {
+      http.get({ port: new URL(base).port, host: '127.0.0.1', path: '//' }, res => { res.resume(); resolve(res.statusCode); })
+        .on('error', reject);
+    });
+    assert.equal(status, 400);
+  });
+});
+
+test('delete attempts are rate limited', async () => {
+  await withServer(async call => {
+    for (let i = 0; i < 60; i++) assert.equal((await call('/api/songs/nope', { method: 'DELETE' })).status, 404);
+    assert.equal((await call('/api/songs/nope', { method: 'DELETE' })).status, 429);
+  });
+});
+
+test('X-Forwarded-For sets the rate-limit address only when the proxy is trusted', async () => {
+  const attempt = (call, forwarded) => call('/api/auth/login', {
+    method: 'POST', body: {}, headers: { 'X-Forwarded-For': forwarded },
+  });
+  await withServer(async call => {
+    for (let i = 0; i < 10; i++) await attempt(call, `10.0.0.${i}`);
+    assert.equal((await attempt(call, '10.0.0.99')).status, 429, 'forged header is ignored');
+  }, { trustProxy: false });
+  await withServer(async call => {
+    for (let i = 0; i < 10; i++) await attempt(call, `1.1.1.${i}, 10.0.0.1`);
+    assert.equal((await attempt(call, '9.9.9.9, 10.0.0.1')).status, 429, 'only the last entry counts');
+    assert.equal((await attempt(call, '10.0.0.2')).status, 401, 'another visitor has a separate limit');
+  }, { trustProxy: true });
+});

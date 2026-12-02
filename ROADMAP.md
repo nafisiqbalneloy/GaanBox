@@ -15,9 +15,9 @@
 - [ ] 10. Playlists, tags/genres, comments, Song of the day
   - [x] Song of the day API (`GET /api/songs/of-the-day`) with tests
   - [x] Song of the day card in the Community tab
-- [ ] 11. CI (GitHub Actions), Dockerfile, deployment guide, security pass
+- [x] 11. CI (GitHub Actions), Dockerfile, deployment guide, security pass
   - [x] CI, Dockerfile and deployment guide
   - [x] Security headers covered by tests
-  - [ ] Dependency-free security review of input limits and rate limits
+  - [x] Dependency-free security review of input limits and rate limits
 - [ ] 12. Framework migration to React + Vite + TypeScript (needs `npm install` to work)
 - [ ] 13. Ongoing polish: performance, accessibility audit, docs with screenshots
