@@ -10,6 +10,7 @@ GaanBox has no npm dependencies, so all it needs is Node 22 or newer.
 | `DATA_FILE` | `data/gaanbox.db` | SQLite database file |
 | `SESSION_SECRET` | random per start | Signs login cookies. Set a long random value in production, otherwise everyone is logged out on each restart |
 | `PUBLIC_URL` | from the request | Public address used in social-share tags, e.g. `https://gaanbox.example.com` |
+| `TRUST_PROXY` | off | Set to `1` only behind a reverse proxy, so rate limits apply per visitor (see below) |
 
 ## Run directly
 
@@ -30,6 +31,8 @@ The `gaanbox-data` volume keeps songs and accounts across container restarts.
 ## Behind HTTPS
 
 Put the app behind a reverse proxy such as Caddy or nginx that terminates HTTPS and forwards to the port above, and set `PUBLIC_URL` to the public address.
+
+Also set `TRUST_PROXY=1`. Without it every visitor appears to come from the proxy's address and shares one rate limit. The proxy must append the client address to `X-Forwarded-For` (Caddy does by default; in nginx use `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). Do not set it when the app is reachable directly, because clients could then forge the header. With several proxies in a chain, only the address seen by the nearest one is used.
 
 ## Backups
 

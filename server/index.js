@@ -39,6 +39,13 @@ function createRateLimiter(limit, windowMs) {
   };
 }
 
+// Address used for rate limiting. X-Forwarded-For can be forged by clients, so it is read only when
+// a trusted reverse proxy is declared, and then only the last entry (the one that proxy appended).
+function clientIp(req, trustProxy) {
+  const forwarded = trustProxy ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : '';
+  return forwarded || req.socket.remoteAddress || 'unknown';
+}
+
 function readJson(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -76,7 +83,8 @@ function originOf(req) {
   return `http://${HOST_RE.test(host) ? host : 'localhost'}`;
 }
 
-function createServer({ store = new Store(), rateLimit = true, sessionSecret = process.env.SESSION_SECRET } = {}) {
+function createServer({ store = new Store(), rateLimit = true, sessionSecret = process.env.SESSION_SECRET,
+  trustProxy = process.env.TRUST_PROXY === '1' } = {}) {
   if (!sessionSecret) {
     sessionSecret = crypto.randomBytes(32).toString('hex');
     if (require.main === module) console.warn('SESSION_SECRET not set: sessions will reset on every restart');
@@ -128,7 +136,7 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
   }
 
   async function handleApi(req, res, url) {
-    const ip = req.socket.remoteAddress || 'unknown';
+    const ip = clientIp(req, trustProxy);
     const clientId = String(req.headers['x-client-id'] || '').slice(0, 64);
     const parts = url.pathname.split('/').filter(Boolean); // ['api','songs',id,action]
 
@@ -169,6 +177,7 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
 
     // DELETE /api/songs/:id
     if (!action && req.method === 'DELETE') {
+      if (!limitActions(ip)) return send(res, 429, { error: 'Slow down a little' });
       const result = await store.remove(id, String(req.headers['x-edit-token'] || ''), (currentUser(req) || {}).id);
       if (result === 'not_found') return send(res, 404, { error: 'Song not found' });
       if (result === 'forbidden') return send(res, 403, { error: 'You can only delete songs you shared' });
@@ -193,7 +202,9 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
   return http.createServer(async (req, res) => {
     for (const [k, v] of Object.entries(securityHeaders)) res.setHeader(k, v);
     try {
-      const url = new URL(req.url, 'http://localhost');
+      let url;
+      try { url = new URL(req.url, 'http://localhost'); }
+      catch (_) { return send(res, 400, { error: 'Bad request' }); }
       if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
 
       const file = STATIC[url.pathname] || (MODULE_PATH.test(url.pathname) ? url.pathname.slice(1) : null);

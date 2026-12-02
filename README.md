@@ -33,7 +33,7 @@ npm start
 # then visit http://localhost:3000
 ```
 
-Options (environment variables): `PORT` (default `3000`), `SESSION_SECRET` (signs login cookies; set it to a long random string in production, otherwise sessions reset on each restart) and `DATA_FILE` (default `data/gaanbox.db`, a SQLite database). If a `songs.json` from an older version sits next to the database it is imported automatically on first start and left in place as a backup.
+Options (environment variables): `PORT` (default `3000`), `TRUST_PROXY` (set to `1` only behind a reverse proxy), `SESSION_SECRET` (signs login cookies; set it to a long random string in production, otherwise sessions reset on each restart) and `DATA_FILE` (default `data/gaanbox.db`, a SQLite database). If a `songs.json` from an older version sits next to the database it is imported automatically on first start and left in place as a backup.
 
 ## 🧪 Tests
 

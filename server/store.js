@@ -7,6 +7,7 @@ const { DatabaseSync } = require('node:sqlite');
 
 const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const REPORT_LIMIT = 3; // songs reported by this many different people are hidden
+const MAX_PAGE = 1_000_000;
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS songs (
@@ -132,8 +133,9 @@ class Store {
 
   list({ q = '', sort = 'newest', page = 1, pageSize = 20, clientId = '', userId = '' } = {}) {
     const query = q.trim().toLowerCase();
-    const size = Math.min(Math.max(Number(pageSize) || 20, 1), 50);
-    const current = Math.max(Number(page) || 1, 1);
+    // Whole numbers only, with an upper bound: SQLite rejects fractional or huge LIMIT/OFFSET values.
+    const size = Math.min(Math.max(Math.floor(Number(pageSize)) || 20, 1), 50);
+    const current = Math.min(Math.max(Math.floor(Number(page)) || 1, 1), MAX_PAGE);
 
     const where = [VISIBLE];
     const params = [];
