@@ -383,3 +383,16 @@ test('one person reporting a song many times does not hide it', async () => {
     assert.equal((await (await call('/api/songs')).json()).total, 1);
   }, { rateLimit: false });
 });
+
+test('validation limits: exact boundaries pass, one over fails, only http(s) links', () => {
+  for (const [field, max] of [['name', 100], ['artist', 100], ['author', 40], ['story', 600]]) {
+    assert.ok(!validateSong(song({ [field]: 'x'.repeat(max) })).error, `${field} at ${max}`);
+    assert.ok(validateSong(song({ [field]: 'x'.repeat(max + 1) })).error, `${field} at ${max + 1}`);
+  }
+  const url = n => 'https://example.com/' + 'a'.repeat(n - 'https://example.com/'.length);
+  assert.ok(!validateSong(song({ link: url(500) })).error);
+  assert.ok(validateSong(song({ link: url(501) })).error);
+  for (const link of ['data:text/html,hi', 'ftp://example.com/a', 'not a url']) {
+    assert.ok(validateSong(song({ link })).error, link);
+  }
+});
