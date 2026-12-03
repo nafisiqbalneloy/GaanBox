@@ -45,12 +45,12 @@
       <button type="button" class="tab" id="tab-btn-community" role="tab" aria-selected="false" aria-controls="tab-community" tabindex="-1">🌍 Community</button>
     </nav>
 
-    <section id="tab-mine">
+    <section id="tab-mine" role="tabpanel" aria-labelledby="tab-btn-mine">
     <form class="song-form" id="song-form" novalidate>
       <h2 id="form-title">Add a song</h2>
-      <input type="text" id="song-name" placeholder="Song Name" maxlength="100" required />
-      <input type="text" id="song-artist" placeholder="Artist Name" maxlength="100" required />
-      <input type="url" id="song-link" placeholder="YouTube / Spotify link" required />
+      <input type="text" id="song-name" aria-label="Song name" placeholder="Song Name" maxlength="100" required />
+      <input type="text" id="song-artist" aria-label="Artist name" placeholder="Artist Name" maxlength="100" required />
+      <input type="url" id="song-link" aria-label="Song link (YouTube or Spotify)" placeholder="YouTube / Spotify link" required />
       <select id="song-mood" aria-label="Mood">
         <option value="">Mood (optional)</option>
         <option>😊 Happy</option>
@@ -60,7 +60,7 @@
         <option>💘 Romantic</option>
         <option>🧠 Nostalgic</option>
       </select>
-      <textarea id="song-story" rows="4" maxlength="600" placeholder="What's the story behind this song?" required></textarea>
+      <textarea id="song-story" aria-label="Story behind the song" rows="4" maxlength="600" placeholder="What's the story behind this song?" required></textarea>
       <div class="char-count"><span id="char-count">0</span>/600</div>
       <p class="form-error" id="form-error" role="alert"></p>
       <div class="form-buttons">
@@ -89,7 +89,7 @@
     </div>
     </section>
 
-    <section id="tab-community" hidden>
+    <section id="tab-community" role="tabpanel" aria-labelledby="tab-btn-community" hidden>
       <p class="hint">Songs shared by everyone using this GaanBox. Share one from your collection with the “Share” button.</p>
       <section id="c-sotd" class="sotd" aria-labelledby="sotd-title" hidden>
         <h2 id="sotd-title">🎵 Song of the day</h2>
