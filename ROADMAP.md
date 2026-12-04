@@ -22,3 +22,4 @@
 - [ ] 12. Framework migration to React + Vite + TypeScript (needs `npm install` to work)
 - [ ] 13. Ongoing polish: performance, accessibility audit, docs with screenshots
   - [x] Accessibility: accessible names for form fields, labelled tab panels (with tests)
+  - [x] Performance: gzip and ETag revalidation for static files (with tests)

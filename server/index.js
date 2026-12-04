@@ -6,6 +6,7 @@ const path = require('node:path');
 const { Store } = require('./store');
 const { validateSong } = require('./validate');
 const auth = require('./auth');
+const { sendStatic } = require('./static');
 const crypto = require('node:crypto');
 
 const ROOT = path.join(__dirname, '..');
@@ -217,10 +218,7 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
       let body = await fs.promises.readFile(path.join(ROOT, file)).catch(() => null);
       if (!body) return await notFound();
       if (file === 'index.html' || file === 'robots.txt') body = body.toString().replaceAll('__ORIGIN__', originOf(req));
-      const headers = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' };
-      if (file === 'sw.js') headers['Cache-Control'] = 'no-cache'; // always re-check for a new worker
-      res.writeHead(200, headers);
-      res.end(body);
+      await sendStatic(req, res, body, TYPES[path.extname(file)] || 'application/octet-stream');
     } catch (err) {
       const status = err.status || 500;
       if (status === 500) console.error(err);

@@ -9,6 +9,6 @@
   "scripts": {
     "start": "node server/index.js",
     "test": "node --test",
-    "check": "node --check server/index.js && node --check server/store.js && node --check server/auth.js && node --check server/validate.js && for f in src/*.js; do node --check \"$f\" || exit 1; done"
+    "check": "node --check server/index.js && node --check server/store.js && node --check server/auth.js && node --check server/validate.js && node --check server/static.js && for f in src/*.js; do node --check \"$f\" || exit 1; done"
   }
 }
