@@ -63,6 +63,9 @@ How it stays safe: all input is validated and length-limited, only `http(s)` lin
 
 Accounts are optional. Without one you own a shared song through a token kept in your browser (if you clear your browser data you can no longer remove it). Songs shared while signed in are linked to your account and can be removed by you from anywhere; the API then reports `ownedByMe` for your songs.
 
+## ⚡ Performance
+The server gzips text files (HTML, CSS, JavaScript, SVG, manifest) of 1 KB or more when the browser accepts it, and sends an `ETag` with every static file. Browsers revalidate on each visit and get an empty `304 Not Modified` for unchanged files.
+
 ## 📲 Install & offline
 GaanBox is a PWA: use your browser's “Install app” / “Add to Home screen”. A service worker caches the app shell, so the page and **My collection** (stored in your browser) keep working offline. The Community tab needs a connection. API requests are never cached.
 
@@ -91,6 +94,7 @@ Pages ship Open Graph / Twitter card tags with a 1200x630 preview image (`icons/
 ├── server/
 │   ├── index.js      # HTTP server, routing, rate limiting, static files
 │   ├── auth.js       # scrypt password hashing + signed session cookies
+│   ├── static.js     # Static file responses: gzip, ETag / 304
 │   ├── store.js      # SQLite storage (node:sqlite) + legacy JSON import
 │   └── validate.js   # Input validation
 ├── test/api.test.js      # API tests (Node test runner)
