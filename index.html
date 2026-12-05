@@ -60,6 +60,7 @@
         <option>💘 Romantic</option>
         <option>🧠 Nostalgic</option>
       </select>
+      <input type="text" id="song-tags" aria-label="Tags, separated by commas" placeholder="Tags (optional): rock, 90s, road trip" maxlength="140" />
       <textarea id="song-story" aria-label="Story behind the song" rows="4" maxlength="600" placeholder="What's the story behind this song?" required></textarea>
       <div class="char-count"><span id="char-count">0</span>/600</div>
       <p class="form-error" id="form-error" role="alert"></p>
@@ -70,7 +71,7 @@
     </form>
 
     <div class="toolbar">
-      <input type="search" id="search" placeholder="🔍 Search songs, artists or stories" aria-label="Search" />
+      <input type="search" id="search" placeholder="🔍 Search songs, artists, stories or #tags" aria-label="Search" />
       <select id="sort" aria-label="Sort">
         <option value="newest">Newest first</option>
         <option value="oldest">Oldest first</option>

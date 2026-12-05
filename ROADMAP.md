@@ -15,6 +15,10 @@
 - [ ] 10. Playlists, tags/genres, comments, Song of the day
   - [x] Song of the day API (`GET /api/songs/of-the-day`) with tests
   - [x] Song of the day card in the Community tab
+  - [x] Tags in My collection (add, edit, click to filter, kept in export/import)
+  - [ ] Tags/genres on Community songs
+  - [ ] Playlists
+  - [ ] Comments
 - [x] 11. CI (GitHub Actions), Dockerfile, deployment guide, security pass
   - [x] CI, Dockerfile and deployment guide
   - [x] Security headers covered by tests
