@@ -7,11 +7,11 @@ A small web app where people share their favourite songs **along with the story 
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 
 ## ✨ Features
-- **Add songs** with name, artist, link, optional mood and the story behind them
+- **Add songs** with name, artist, link, optional mood and tags, and the story behind them
 - **Play in the page**: YouTube and Spotify links get an embedded player
 - **Edit and delete** any entry
 - **Favourites**: mark songs with ♥ and filter to show only those
-- **Search** across songs, artists, stories and moods, and **sort** by newest, oldest, song or artist
+- **Search** across songs, artists, stories, moods and tags (type `#tag`, or click a tag, to filter by tag), and **sort** by newest, oldest, song or artist
 - **Export / import** your collection as a JSON file (backup or move to another browser)
 - Input validation, character counter, empty states and toast messages
 - **Community**: share a song from your collection with everyone using the server, browse a shared feed, ♥ like, search, sort by newest or most loved, save a song to your own collection, report inappropriate songs, and remove your own shares

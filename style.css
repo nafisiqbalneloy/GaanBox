@@ -334,6 +334,8 @@ button.link-btn.danger { color: var(--danger); }
 
 .meta { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-top: var(--space-2); font-size: var(--fs-sm); color: var(--text-muted); }
 .badge { background: var(--bg); border: 1px solid var(--border); padding: 2px var(--space-3); border-radius: var(--radius-pill); }
+button.badge.tag { width: auto; font-size: inherit; font-weight: 500; color: var(--primary); }
+button.badge.tag:hover { background: var(--surface-2); }
 
 .song .story { margin: var(--space-3) 0 0; color: var(--text-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 

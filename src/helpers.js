@@ -34,12 +34,29 @@ export function getEmbedUrl(link) {
   return null;
 }
 
+export const MAX_TAGS = 5;
+export const MAX_TAG_LENGTH = 24;
+
+// Accepts "a, #b" typed in the form or an array from storage / imports.
+export function parseTags(value) {
+  const list = Array.isArray(value) ? value : String(value || '').split(',');
+  const tags = list
+    .filter(t => typeof t === 'string')
+    .map(t => t.trim().replace(/^#+/, '').trim().toLowerCase().slice(0, MAX_TAG_LENGTH).trim())
+    .filter(Boolean);
+  return [...new Set(tags)].slice(0, MAX_TAGS);
+}
+
 export function filterAndSort(songs, { query = '', sort = 'newest', favoritesOnly = false } = {}) {
   const q = query.trim().toLowerCase();
+  // "#rock" searches tags only.
+  const tagQuery = q.startsWith('#') ? q.slice(1) : null;
   let out = songs.filter(s => {
     if (favoritesOnly && !s.favorite) return false;
     if (!q) return true;
-    return [s.name, s.artist, s.story, s.mood || ''].some(f => f.toLowerCase().includes(q));
+    const tags = s.tags || [];
+    if (tagQuery !== null) return tags.some(t => t.includes(tagQuery));
+    return [s.name, s.artist, s.story, s.mood || '', ...tags].some(f => f.toLowerCase().includes(q));
   });
   const byText = key => (a, b) => a[key].localeCompare(b[key], undefined, { sensitivity: 'base' });
   const sorters = {
@@ -66,6 +83,7 @@ export function normalizeSong(raw, index = 0) {
     link,
     story: story.slice(0, 600),
     mood: String(raw.mood || ''),
+    tags: parseTags(raw.tags),
     favorite: Boolean(raw.favorite),
     createdAt: Number(raw.createdAt) || Date.now() - (1000 - index),
   };

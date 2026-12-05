@@ -1,4 +1,4 @@
-import { isValidUrl, getEmbedUrl, filterAndSort, normalizeSong, el } from './helpers.js';
+import { isValidUrl, getEmbedUrl, filterAndSort, normalizeSong, parseTags, el } from './helpers.js';
 import { showToast } from './toast.js';
 
 const STORAGE_KEY = 'songs';
@@ -33,7 +33,7 @@ export function initCollection({ onShare }) {
   const $ = id => document.getElementById(id);
   const els = {
     form: $('song-form'), title: $('form-title'), name: $('song-name'), artist: $('song-artist'),
-    link: $('song-link'), mood: $('song-mood'), story: $('song-story'), count: $('char-count'),
+    link: $('song-link'), mood: $('song-mood'), tags: $('song-tags'), story: $('song-story'), count: $('char-count'),
     error: $('form-error'), submit: $('submit-btn'), cancel: $('cancel-edit'),
     search: $('search'), sort: $('sort'), favBtn: $('fav-filter'),
     total: $('count'), list: $('song-list'), exportBtn: $('export-btn'), importFile: $('import-file'),
@@ -76,6 +76,10 @@ export function initCollection({ onShare }) {
 
     const meta = el('div', { class: 'meta' });
     if (song.mood) meta.appendChild(el('span', { class: 'badge', text: song.mood }));
+    song.tags.forEach(tag => meta.appendChild(el('button', {
+      class: 'badge tag', type: 'button', text: `#${tag}`, title: `Show songs tagged ${tag}`,
+      onclick: () => { els.search.value = `#${tag}`; render(); },
+    })));
     meta.appendChild(el('span', { class: 'date', text: new Date(song.createdAt).toLocaleDateString() }));
 
     const actions = el('div', { class: 'actions' },
@@ -129,7 +133,7 @@ export function initCollection({ onShare }) {
     if (!s) return;
     editingId = id;
     els.name.value = s.name; els.artist.value = s.artist; els.link.value = s.link;
-    els.mood.value = s.mood; els.story.value = s.story;
+    els.mood.value = s.mood; els.tags.value = s.tags.join(', '); els.story.value = s.story;
     els.title.textContent = 'Edit song';
     els.submit.textContent = 'Save changes';
     els.cancel.hidden = false;
@@ -157,6 +161,7 @@ export function initCollection({ onShare }) {
     const data = {
       name: els.name.value.trim(), artist: els.artist.value.trim(),
       link: els.link.value.trim(), story: els.story.value.trim(), mood: els.mood.value,
+      tags: parseTags(els.tags.value),
     };
 
     if (!data.name || !data.artist || !data.link || !data.story) {

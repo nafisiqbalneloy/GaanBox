@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidUrl, getEmbedUrl, filterAndSort, normalizeSong } from '../src/helpers.js';
+import { isValidUrl, getEmbedUrl, filterAndSort, normalizeSong, parseTags } from '../src/helpers.js';
 
 test('isValidUrl accepts only http(s) URLs', () => {
   assert.equal(isValidUrl('https://example.com/a'), true);
@@ -81,4 +81,24 @@ test('normalizeSong rejects invalid input', () => {
   assert.equal(normalizeSong({ name: 'n', artist: 'a', link: 'javascript:1', story: 's' }), null);
   assert.equal(normalizeSong({ name: '', artist: 'a', link: 'https://x.com', story: 's' }), null);
   assert.equal(normalizeSong({ name: 'n', artist: 'a', link: 'https://x.com', story: '  ' }), null);
+});
+
+test('parseTags cleans, dedupes and limits tags', () => {
+  assert.deepEqual(parseTags(' #Rock, rock ,, 90s , #road trip'), ['rock', '90s', 'road trip']);
+  assert.deepEqual(parseTags('a,b,c,d,e,f'), ['a', 'b', 'c', 'd', 'e']);
+  assert.deepEqual(parseTags('x'.repeat(40)), ['x'.repeat(24)]);
+  assert.deepEqual(parseTags(['Pop', 5, null, {}]), ['pop']);
+  assert.deepEqual(parseTags(undefined), []);
+});
+
+test('tags survive normalising and can be searched', () => {
+  const base = { artist: 'a', link: 'https://x.com', story: 's' };
+  const list = [
+    normalizeSong({ ...base, name: 'one', tags: ['Rock'], createdAt: 2 }),
+    normalizeSong({ ...base, name: 'two rock', createdAt: 1 }),
+  ];
+  assert.deepEqual(list[0].tags, ['rock']);
+  assert.deepEqual(list[1].tags, []);
+  assert.deepEqual(names(filterAndSort(list, { query: 'rock' })), ['one', 'two rock']);
+  assert.deepEqual(names(filterAndSort(list, { query: '#Rock' })), ['one']);
 });
