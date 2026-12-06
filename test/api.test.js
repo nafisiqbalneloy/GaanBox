@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createServer } = require('../server/index');
 const { Store, REPORT_LIMIT } = require('../server/store');
-const { validateSong } = require('../server/validate');
+const { validateSong, parseTags } = require('../server/validate');
 
 const song = (over = {}) => ({
   name: 'Tumi Robe Nirobe', artist: 'Rabindranath', link: 'https://youtu.be/dQw4w9WgXcQ',
@@ -437,4 +437,32 @@ test('X-Forwarded-For sets the rate-limit address only when the proxy is trusted
     assert.equal((await attempt(call, '9.9.9.9, 10.0.0.1')).status, 429, 'only the last entry counts');
     assert.equal((await attempt(call, '10.0.0.2')).status, 401, 'another visitor has a separate limit');
   }, { trustProxy: true });
+});
+
+test('community songs carry normalised tags and can be searched by tag', async () => {
+  assert.deepEqual(parseTags(' Rock, #90s ,rock,, Road   Trip '), ['rock', '90s', 'road trip']);
+  assert.deepEqual(parseTags(['a,b', 7, '#C']), ['a', 'b', 'c']);
+  assert.equal(parseTags('1,2,3,4,5,6,7').length, 5);
+  assert.equal(parseTags('x'.repeat(60))[0].length, 24);
+  assert.deepEqual(parseTags(undefined), []);
+  assert.deepEqual(validateSong(song()).value.tags, []);
+
+  await withServer(async call => {
+    const made = await (await call('/api/songs', { method: 'POST', body: song({ name: 'Tagged', tags: ['Rock', '#90s'] }) })).json();
+    assert.deepEqual(made.song.tags, ['rock', '90s']);
+    await call('/api/songs', { method: 'POST', body: song({ name: 'Plain', story: 'Nothing special.' }) });
+    await call('/api/songs', { method: 'POST', body: song({ name: 'Mentions', story: 'I love rock music.', tags: 'jazz' }) });
+
+    const byTag = await (await call('/api/songs?q=' + encodeURIComponent('#90'))).json();
+    assert.deepEqual(byTag.items.map(s => s.name), ['Tagged']);
+    assert.deepEqual(byTag.items[0].tags, ['rock', '90s']);
+    // "#rock" is tags only; plain "rock" also finds the story that mentions it.
+    assert.equal((await (await call('/api/songs?q=' + encodeURIComponent('#rock'))).json()).total, 1);
+    assert.equal((await (await call('/api/songs?q=rock')).json()).total, 2);
+    assert.equal((await (await call('/api/songs?q=jazz')).json()).total, 1);
+    assert.equal((await (await call('/api/songs?q=' + encodeURIComponent('#nope'))).json()).total, 0);
+    assert.equal((await (await call('/api/songs?q=%23')).json()).total, 3);
+    const plain = (await (await call('/api/songs')).json()).items.find(s => s.name === 'Plain');
+    assert.deepEqual(plain.tags, []);
+  }, { rateLimit: false });
 });
