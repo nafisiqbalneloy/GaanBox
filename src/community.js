@@ -1,4 +1,4 @@
-import { getEmbedUrl, el } from './helpers.js';
+import { getEmbedUrl, el, parseTags } from './helpers.js';
 import { showToast } from './toast.js';
 
 /* Community feed: talks to the GaanBox server (see server/index.js). */
@@ -142,6 +142,10 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
 
     const meta = el('div', { class: 'meta' });
     if (song.mood) meta.appendChild(el('span', { class: 'badge', text: song.mood }));
+    (song.tags || []).forEach(tag => meta.appendChild(el('button', {
+      class: 'badge tag', type: 'button', text: `#${tag}`, title: `Show shared songs tagged ${tag}`,
+      onclick: () => { $('c-search').value = `#${tag}`; reload(); },
+    })));
     meta.appendChild(el('span', { text: `shared by ${song.author}` }));
     meta.appendChild(el('span', { class: 'date', text: new Date(song.createdAt).toLocaleDateString() }));
 
@@ -210,7 +214,7 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     }
     mine.push({
       id: `${Date.now()}`, name: song.name, artist: song.artist, link: song.link,
-      story: song.story, mood: song.mood, favorite: false, createdAt: Date.now(),
+      story: song.story, mood: song.mood, tags: parseTags(song.tags), favorite: false, createdAt: Date.now(),
     });
     store.set('songs', mine);
     showToast('Saved to your collection 💙');
@@ -227,7 +231,7 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     try {
       const { song: shared, editToken } = await api('/api/songs', {
         method: 'POST',
-        body: JSON.stringify({ name: song.name, artist: song.artist, link: song.link, story: song.story, mood: song.mood, author }),
+        body: JSON.stringify({ name: song.name, artist: song.artist, link: song.link, story: song.story, mood: song.mood, tags: song.tags || [], author }),
       });
       const tokens = store.get(TOKENS_KEY, {});
       tokens[shared.id] = editToken;

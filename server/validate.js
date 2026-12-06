@@ -2,6 +2,18 @@
 
 const MOODS = ['😊 Happy', '😢 Sad', '🔥 Energetic', '🌙 Calm', '💘 Romantic', '🧠 Nostalgic'];
 const LIMITS = { name: 100, artist: 100, story: 600, author: 40 };
+const MAX_TAGS = 5;
+const MAX_TAG_LENGTH = 24;
+
+// Mirrors parseTags in src/helpers.js: accepts "a, #b" or an array; lowercase, unique, at most 5.
+// Commas never survive inside a tag, so the store can keep tags as a comma-separated string.
+function parseTags(value) {
+  const list = (Array.isArray(value) ? value.filter(t => typeof t === 'string').join(',') : String(value || '')).split(',');
+  const tags = list
+    .map(t => t.trim().replace(/^#+/, '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, MAX_TAG_LENGTH).trim())
+    .filter(Boolean);
+  return [...new Set(tags)].slice(0, MAX_TAGS);
+}
 
 function isHttpUrl(value) {
   try {
@@ -25,6 +37,7 @@ function validateSong(body) {
     link: typeof body.link === 'string' ? body.link.trim() : '',
     story,
     mood: MOODS.includes(body.mood) ? body.mood : '',
+    tags: parseTags(body.tags),
     author: clean(body.author) || 'Anonymous',
   };
 
@@ -40,4 +53,4 @@ function validateSong(body) {
   return { value };
 }
 
-module.exports = { validateSong, isHttpUrl, MOODS, LIMITS };
+module.exports = { validateSong, parseTags, isHttpUrl, MOODS, LIMITS, MAX_TAGS, MAX_TAG_LENGTH };

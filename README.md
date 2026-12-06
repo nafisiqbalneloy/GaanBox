@@ -14,7 +14,7 @@ A small web app where people share their favourite songs **along with the story 
 - **Search** across songs, artists, stories, moods and tags (type `#tag`, or click a tag, to filter by tag), and **sort** by newest, oldest, song or artist
 - **Export / import** your collection as a JSON file (backup or move to another browser)
 - Input validation, character counter, empty states and toast messages
-- **Community**: share a song from your collection with everyone using the server, browse a shared feed, ♥ like, search, sort by newest or most loved, save a song to your own collection, report inappropriate songs, and remove your own shares
+- **Community**: share a song from your collection (with its tags) with everyone using the server, browse a shared feed, ♥ like, search, sort by newest or most loved, save a song to your own collection, report inappropriate songs, and remove your own shares
 - **Accounts (optional)**: sign up / log in from the header. Songs you share while signed in are posted under your username and linked to your account, so you can remove them from any browser or device
 - Your personal collection is saved in the browser with `localStorage`, so it survives refreshes. Songs saved by the first version are migrated automatically.
 - Safe rendering: user text is never injected as HTML, and links must be `http(s)`
@@ -47,8 +47,8 @@ Covers validation, sharing/deleting, likes, search and pagination, reporting, ra
 
 | Method & path | Purpose |
 |---|---|
-| `GET /api/songs?q=&sort=newest\|popular&page=&pageSize=` | List shared songs (send `X-Client-Id` to get `likedByMe`) |
-| `POST /api/songs` | Share a song. Returns the song and a private `editToken` |
+| `GET /api/songs?q=&sort=newest\|popular&page=&pageSize=` | List shared songs (`q=#rock` searches tags only; send `X-Client-Id` to get `likedByMe`) |
+| `POST /api/songs` | Share a song (optional `tags`: up to 5, 24 characters each, lowercased). Returns the song and a private `editToken` |
 | `DELETE /api/songs/:id` | Remove a song, requires the `X-Edit-Token` header |
 | `POST /api/songs/:id/like` | Toggle your like (requires `X-Client-Id`) |
 | `POST /api/songs/:id/report` | Report a song. Hidden after 3 different reports |

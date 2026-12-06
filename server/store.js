@@ -64,6 +64,8 @@ class Store {
     const cols = this.db.prepare('PRAGMA table_info(songs)').all().map(c => c.name);
     if (!cols.includes('user_id')) this.db.exec('ALTER TABLE songs ADD COLUMN user_id TEXT REFERENCES users(id) ON DELETE SET NULL');
     this.db.exec('CREATE INDEX IF NOT EXISTS songs_user_idx ON songs(user_id)');
+    // Tags are stored as one comma-separated string (tags never contain commas).
+    if (!cols.includes('tags')) this.db.exec("ALTER TABLE songs ADD COLUMN tags TEXT NOT NULL DEFAULT ''");
   }
 
   _importLegacy(jsonFile) {
@@ -113,7 +115,7 @@ class Store {
       : false;
     return {
       id: row.id, name: row.name, artist: row.artist, link: row.link, story: row.story,
-      mood: row.mood, author: row.author, createdAt: row.created_at,
+      mood: row.mood, tags: row.tags ? row.tags.split(',') : [], author: row.author, createdAt: row.created_at,
       likes: row.likes, likedByMe, ownedByMe: !!userId && row.user_id === userId,
     };
   }
@@ -122,11 +124,12 @@ class Store {
     const editToken = crypto.randomBytes(16).toString('hex');
     const id = crypto.randomUUID();
     const createdAt = Date.now();
-    this.db.prepare(`INSERT INTO songs (id, name, artist, link, story, mood, author, created_at, token_hash, user_id)
-      VALUES (?,?,?,?,?,?,?,?,?,?)`).run(id, fields.name, fields.artist, fields.link, fields.story,
-      fields.mood || '', fields.author, createdAt, sha256(editToken), userId);
+    const tags = fields.tags || [];
+    this.db.prepare(`INSERT INTO songs (id, name, artist, link, story, mood, tags, author, created_at, token_hash, user_id)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(id, fields.name, fields.artist, fields.link, fields.story,
+      fields.mood || '', tags.join(','), fields.author, createdAt, sha256(editToken), userId);
     return {
-      song: this._public({ id, ...fields, mood: fields.mood || '', created_at: createdAt, likes: 0, user_id: userId }, '', userId || ''),
+      song: this._public({ id, ...fields, mood: fields.mood || '', tags: tags.join(','), created_at: createdAt, likes: 0, user_id: userId }, '', userId || ''),
       editToken,
     };
   }
@@ -139,10 +142,17 @@ class Store {
 
     const where = [VISIBLE];
     const params = [];
-    if (query) {
-      where.push('(' + ['name', 'artist', 'story', 'author', 'mood']
+    if (query.startsWith('#')) {
+      // "#rock" searches tags only (commas are the tag separator, so they cannot be part of a query).
+      const tag = query.slice(1).replace(/,/g, '');
+      if (tag) {
+        where.push('instr(lower(s.tags), ?) > 0');
+        params.push(tag);
+      }
+    } else if (query) {
+      where.push('(' + ['name', 'artist', 'story', 'author', 'mood', 'tags']
         .map(f => `instr(lower(s.${f}), ?) > 0`).join(' OR ') + ')');
-      params.push(...Array(5).fill(query));
+      params.push(...Array(6).fill(query));
     }
     const clause = where.join(' AND ');
     const order = sort === 'popular'
