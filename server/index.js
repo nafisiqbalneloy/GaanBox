@@ -4,7 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Store } = require('./store');
-const { validateSong } = require('./validate');
+const { validateSong, validateComment } = require('./validate');
 const auth = require('./auth');
 const { sendStatic } = require('./static');
 const crypto = require('node:crypto');
@@ -183,6 +183,33 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
       if (result === 'not_found') return send(res, 404, { error: 'Song not found' });
       if (result === 'forbidden') return send(res, 403, { error: 'You can only delete songs you shared' });
       return send(res, 200, { ok: true });
+    }
+
+    // GET|POST /api/songs/:id/comments, DELETE /api/songs/:id/comments/:commentId
+    if (action === 'comments') {
+      const commentId = parts[4];
+      const user = currentUser(req) || {};
+      if (!commentId && req.method === 'GET') {
+        const result = store.listComments(id, { clientId, userId: user.id });
+        return result ? send(res, 200, result) : send(res, 404, { error: 'Song not found' });
+      }
+      if (!commentId && req.method === 'POST') {
+        if (!clientId) return send(res, 400, { error: 'X-Client-Id header required' });
+        if (!limitPosts(ip)) return send(res, 429, { error: 'Too many comments, try again in a minute' });
+        const { value, error } = validateComment(await readJson(req));
+        if (error) return send(res, 400, { error });
+        if (user.username) value.author = user.username;
+        const comment = store.addComment(id, value, clientId, user.id || null);
+        return comment ? send(res, 201, comment) : send(res, 404, { error: 'Song not found' });
+      }
+      if (commentId && parts.length === 5 && req.method === 'DELETE') {
+        if (!limitActions(ip)) return send(res, 429, { error: 'Slow down a little' });
+        const result = store.removeComment(id, commentId, clientId, user.id);
+        if (result === 'not_found') return send(res, 404, { error: 'Comment not found' });
+        if (result === 'forbidden') return send(res, 403, { error: 'You can only delete your own comments' });
+        return send(res, 200, { ok: true });
+      }
+      return send(res, 405, { error: 'Method not allowed' });
     }
 
     // POST /api/songs/:id/like | /report

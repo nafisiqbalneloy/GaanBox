@@ -466,3 +466,62 @@ test('community songs carry normalised tags and can be searched by tag', async (
     assert.deepEqual(plain.tags, []);
   }, { rateLimit: false });
 });
+
+test('comments: add, list, validate, delete by writer or song owner, cascade with the song', async () => {
+  await withServer(async call => {
+    const signup = async name => (await call('/api/auth/signup', { method: 'POST', body: { username: name, password: 'correct horse' } }))
+      .headers.get('set-cookie').split(';')[0];
+    const alice = await signup('alice');
+    const { song: s } = await (await call('/api/songs', { method: 'POST', headers: { Cookie: alice }, body: song() })).json();
+    const url = `/api/songs/${s.id}/comments`;
+    const me = { 'X-Client-Id': 'client-me' };
+    const other = { 'X-Client-Id': 'client-other' };
+
+    assert.deepEqual(await (await call(url)).json(), { items: [], total: 0 });
+    assert.equal((await call(url, { method: 'POST', body: { body: 'hi' } })).status, 400, 'needs X-Client-Id');
+    assert.equal((await call(url, { method: 'POST', headers: me, body: { body: '   ' } })).status, 400);
+    assert.equal((await call(url, { method: 'POST', headers: me, body: { body: 'x'.repeat(301) } })).status, 400);
+    assert.equal((await call('/api/songs/nope/comments', { method: 'POST', headers: me, body: { body: 'hi' } })).status, 404);
+    assert.equal((await call('/api/songs/nope/comments')).status, 404);
+
+    const made = await call(url, { method: 'POST', headers: me, body: { body: ' Loved   this ', author: 'Rafi' } });
+    assert.equal(made.status, 201);
+    const c = await made.json();
+    assert.equal(c.body, 'Loved this');
+    assert.equal(c.author, 'Rafi');
+    assert.equal(c.ownedByMe, true);
+    assert.equal('clientHash' in c || 'client_hash' in c, false);
+
+    const asMe = await (await call(url, { headers: me })).json();
+    const asOther = await (await call(url, { headers: other })).json();
+    assert.equal(asMe.total, 1);
+    assert.equal(asMe.items[0].ownedByMe, true);
+    assert.equal(asOther.items[0].ownedByMe, false);
+
+    // A stranger cannot delete it; the writer and the song's owner can.
+    assert.equal((await call(`${url}/${c.id}`, { method: 'DELETE', headers: other })).status, 403);
+    assert.equal((await call(`${url}/${c.id}`, { method: 'DELETE' })).status, 403);
+    assert.equal((await call(`${url}/${c.id}`, { method: 'DELETE', headers: me })).status, 200);
+    assert.equal((await call(`${url}/${c.id}`, { method: 'DELETE', headers: me })).status, 404);
+
+    const second = await (await call(url, { method: 'POST', headers: other, body: { body: 'Same here' } })).json();
+    assert.equal((await call(`${url}/${second.id}`, { method: 'DELETE', headers: { Cookie: alice } })).status, 200);
+
+    // Signed-in commenters use their username and own their comments from any browser.
+    const signed = await (await call(url, { method: 'POST', headers: { ...me, Cookie: alice }, body: { body: 'Mine', author: 'Spoof' } })).json();
+    assert.equal(signed.author, 'alice');
+    const fromPhone = await (await call(url, { headers: { Cookie: alice, 'X-Client-Id': 'phone' } })).json();
+    assert.equal(fromPhone.items[0].ownedByMe, true);
+
+    // Deleting the song removes its comments; hidden songs do not accept or show comments.
+    assert.equal((await call(`/api/songs/${s.id}`, { method: 'DELETE', headers: { Cookie: alice } })).status, 200);
+    assert.equal((await call(url)).status, 404);
+  });
+
+  const store = new Store();
+  const { song: hidden } = await store.create(song(), null);
+  store.addComment(hidden.id, { author: 'A', body: 'hello' }, 'c1');
+  for (let i = 0; i < REPORT_LIMIT; i++) await store.report(hidden.id, `reporter-${i}`);
+  assert.equal(store.listComments(hidden.id), null);
+  assert.equal(store.addComment(hidden.id, { author: 'A', body: 'late' }, 'c1'), null);
+});
