@@ -2,6 +2,7 @@
 
 const MOODS = ['😊 Happy', '😢 Sad', '🔥 Energetic', '🌙 Calm', '💘 Romantic', '🧠 Nostalgic'];
 const LIMITS = { name: 100, artist: 100, story: 600, author: 40 };
+const COMMENT_LIMITS = { body: 300, author: 40 };
 const MAX_TAGS = 5;
 const MAX_TAG_LENGTH = 24;
 
@@ -53,4 +54,15 @@ function validateSong(body) {
   return { value };
 }
 
-module.exports = { validateSong, parseTags, isHttpUrl, MOODS, LIMITS, MAX_TAGS, MAX_TAG_LENGTH };
+// Returns { value } or { error } for a comment body like { body, author }.
+function validateComment(body) {
+  if (!body || typeof body !== 'object') return { error: 'Invalid JSON body' };
+  const value = { body: clean(body.body), author: clean(body.author) || 'Anonymous' };
+  if (!value.body) return { error: 'body is required' };
+  for (const [field, max] of Object.entries(COMMENT_LIMITS)) {
+    if (value[field].length > max) return { error: `${field} must be at most ${max} characters` };
+  }
+  return { value };
+}
+
+module.exports = { validateSong, validateComment, COMMENT_LIMITS, parseTags, isHttpUrl, MOODS, LIMITS, MAX_TAGS, MAX_TAG_LENGTH };

@@ -57,6 +57,9 @@ Covers validation, sharing/deleting, likes, search and pagination, reporting, ra
 | `POST /api/auth/logout` | Sign out |
 | `GET /api/auth/me` | Current user, or 401 |
 | `GET /api/songs/of-the-day` | One visible shared song per UTC day, the same for everyone (404 when nothing is shared yet) |
+| `GET /api/songs/:id/comments` | Comments on a song, oldest first (`ownedByMe` is true for your own comments) |
+| `POST /api/songs/:id/comments` | Add a comment (`{body, author?}`, body up to 300 characters, requires `X-Client-Id`; signed-in users comment under their username) |
+| `DELETE /api/songs/:id/comments/:commentId` | Remove a comment. Allowed for its writer (same `X-Client-Id` or account) and for the song's owner |
 | `GET /api/health` | Health check |
 
 How it stays safe: all input is validated and length-limited, only `http(s)` links are accepted, request bodies are capped at 10 KB, posting and liking are rate limited per IP, edit tokens and like/report identities are stored only as SHA-256 hashes, data is stored in SQLite (WAL mode, foreign keys, transactional import), only the page, stylesheet and the `src/*.js` modules are served, and a Content Security Policy is sent with every page.

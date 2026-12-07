@@ -39,6 +39,16 @@ const SCHEMA = `
   );
   CREATE UNIQUE INDEX IF NOT EXISTS users_username_idx ON users(username COLLATE NOCASE);
   CREATE INDEX IF NOT EXISTS songs_created_idx ON songs(created_at);
+  CREATE TABLE IF NOT EXISTS comments (
+    id TEXT PRIMARY KEY,
+    song_id TEXT NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    author TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    client_hash TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX IF NOT EXISTS comments_song_idx ON comments(song_id, created_at);
 `;
 
 // Visible = reported by fewer than REPORT_LIMIT different people.
@@ -203,6 +213,40 @@ class Store {
     if (!this._visibleRow(id)) return false;
     this.db.prepare('INSERT OR IGNORE INTO reports (song_id, client_hash) VALUES (?, ?)').run(id, sha256(clientId));
     return true;
+  }
+
+  // Comments on visible songs, oldest first. A comment is "mine" when it was written from this
+  // browser (client id) or by this account.
+  _publicComment(row, clientId, userId) {
+    const mine = (!!userId && row.user_id === userId) || (!!clientId && row.client_hash === sha256(clientId));
+    return { id: row.id, songId: row.song_id, author: row.author, body: row.body, createdAt: row.created_at, ownedByMe: mine };
+  }
+
+  listComments(songId, { clientId = '', userId = '' } = {}) {
+    if (!this._visibleRow(songId)) return null;
+    const rows = this.db.prepare('SELECT * FROM comments WHERE song_id = ? ORDER BY created_at, rowid').all(songId);
+    return { items: rows.map(r => this._publicComment(r, clientId, userId)), total: rows.length };
+  }
+
+  addComment(songId, { author, body }, clientId = '', userId = null) {
+    if (!this._visibleRow(songId)) return null;
+    const row = { id: crypto.randomUUID(), song_id: songId, author, body, created_at: Date.now(),
+      user_id: userId, client_hash: clientId ? sha256(clientId) : '' };
+    this.db.prepare(`INSERT INTO comments (id, song_id, author, body, created_at, user_id, client_hash)
+      VALUES (?,?,?,?,?,?,?)`).run(row.id, row.song_id, row.author, row.body, row.created_at, row.user_id, row.client_hash);
+    return this._publicComment(row, clientId, userId || '');
+  }
+
+  // Allowed for the comment's writer (same browser or account) or the owner of the song.
+  removeComment(songId, commentId, clientId = '', userId = '') {
+    const row = this.db.prepare(`SELECT c.*, s.user_id AS song_user_id, s.token_hash AS song_token
+      FROM comments c JOIN songs s ON s.id = c.song_id WHERE c.id = ? AND c.song_id = ?`).get(commentId, songId);
+    if (!row) return 'not_found';
+    const writer = (!!userId && row.user_id === userId) || (!!clientId && row.client_hash === sha256(clientId));
+    const songOwner = !!userId && row.song_user_id === userId;
+    if (!writer && !songOwner) return 'forbidden';
+    this.db.prepare('DELETE FROM comments WHERE id = ?').run(commentId);
+    return 'ok';
   }
 
   // Returns the new user, or null when the username is taken (case-insensitive).
