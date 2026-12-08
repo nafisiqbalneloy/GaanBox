@@ -89,6 +89,16 @@ export function normalizeSong(raw, index = 0) {
   };
 }
 
+/** Writers can delete their own comments; an account that owns the song can delete any. */
+export function canDeleteComment(comment, song) {
+  return Boolean(comment.ownedByMe || song.ownedByMe);
+}
+
+/** Text for the comments toggle. The count is unknown (null) until the thread is fetched. */
+export function commentsLabel(count) {
+  return typeof count === 'number' ? `💬 Comments (${count})` : '💬 Comments';
+}
+
 /** Tiny DOM builder: el('a', { class, text, onclick, href }, ...children) */
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
