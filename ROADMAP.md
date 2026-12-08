@@ -19,7 +19,7 @@
   - [x] Tags/genres on Community songs (shared with songs, `#tag` search, click to filter)
   - [ ] Playlists
   - [x] Comments API (list, add, delete; limits, rate limit, tests)
-  - [ ] Comments in the Community tab (UI)
+  - [x] Comments in the Community tab (UI)
 - [x] 11. CI (GitHub Actions), Dockerfile, deployment guide, security pass
   - [x] CI, Dockerfile and deployment guide
   - [x] Security headers covered by tests

@@ -1,5 +1,6 @@
 import { getEmbedUrl, el, parseTags } from './helpers.js';
 import { showToast } from './toast.js';
+import { initComments } from './comments.js';
 
 /* Community feed: talks to the GaanBox server (see server/index.js). */
 /** `onSavedToMine()` is called after a community song is copied into My collection. */
@@ -37,6 +38,12 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     return data;
   }
 
+  const comments = initComments({
+    api, getUser,
+    getName: () => store.get(AUTHOR_KEY, ''),
+    setName: name => store.set(AUTHOR_KEY, name),
+  });
+
   /* ---------- tabs ---------- */
 
   function showTab(name) {
@@ -57,6 +64,7 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
   async function reload() {
     page = 1;
     loaded = [];
+    comments.reset();
     loadSongOfTheDay();
     await loadPage();
   }
@@ -171,6 +179,7 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
         allow: 'autoplay; encrypted-media; clipboard-write; picture-in-picture', allowfullscreen: '',
       }));
     }
+    node.appendChild(comments.section(song));
     return node;
   }
 

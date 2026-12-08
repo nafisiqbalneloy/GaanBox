@@ -427,3 +427,12 @@ button.badge.tag:hover { background: var(--surface-2); }
 .sotd { margin-top: var(--space-4); }
 .sotd h2 { font-size: 1rem; margin: 0 0 var(--space-2); color: var(--accent); }
 .sotd .song { border-left-color: var(--accent); }
+
+/* Comments */
+.comments { margin-top: var(--space-3); border-top: 1px solid var(--border); padding-top: var(--space-2); }
+.comments > .link-btn { padding-left: 0; }
+.comment-list { list-style: none; margin: var(--space-2) 0 var(--space-3); padding: 0; display: grid; gap: var(--space-3); }
+.comment-head { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); color: var(--text-muted); }
+.comment-head strong { color: var(--text); }
+.comment-body { margin: var(--space-1) 0 0; color: var(--text-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-form textarea { min-height: 64px; }

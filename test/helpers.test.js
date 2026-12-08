@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidUrl, getEmbedUrl, filterAndSort, normalizeSong, parseTags } from '../src/helpers.js';
+import { isValidUrl, getEmbedUrl, filterAndSort, normalizeSong, parseTags, canDeleteComment, commentsLabel } from '../src/helpers.js';
 
 test('isValidUrl accepts only http(s) URLs', () => {
   assert.equal(isValidUrl('https://example.com/a'), true);
@@ -101,4 +101,16 @@ test('tags survive normalising and can be searched', () => {
   assert.deepEqual(list[1].tags, []);
   assert.deepEqual(names(filterAndSort(list, { query: 'rock' })), ['one', 'two rock']);
   assert.deepEqual(names(filterAndSort(list, { query: '#Rock' })), ['one']);
+});
+
+test('canDeleteComment allows the writer or the account that owns the song', () => {
+  assert.equal(canDeleteComment({ ownedByMe: true }, {}), true);
+  assert.equal(canDeleteComment({ ownedByMe: false }, { ownedByMe: true }), true);
+  assert.equal(canDeleteComment({ ownedByMe: false }, {}), false);
+});
+
+test('commentsLabel shows a count only once it is known', () => {
+  assert.equal(commentsLabel(null), '💬 Comments');
+  assert.equal(commentsLabel(0), '💬 Comments (0)');
+  assert.equal(commentsLabel(3), '💬 Comments (3)');
 });

@@ -15,6 +15,7 @@ A small web app where people share their favourite songs **along with the story 
 - **Export / import** your collection as a JSON file (backup or move to another browser)
 - Input validation, character counter, empty states and toast messages
 - **Community**: share a song from your collection (with its tags) with everyone using the server, browse a shared feed, ♥ like, search, sort by newest or most loved, save a song to your own collection, report inappropriate songs, and remove your own shares
+- **Comments**: open any community song to read and add comments, and delete your own (an account can also delete comments on its songs)
 - **Accounts (optional)**: sign up / log in from the header. Songs you share while signed in are posted under your username and linked to your account, so you can remove them from any browser or device
 - Your personal collection is saved in the browser with `localStorage`, so it survives refreshes. Songs saved by the first version are migrated automatically.
 - Safe rendering: user text is never injected as HTML, and links must be `http(s)`
@@ -92,6 +93,7 @@ Pages ship Open Graph / Twitter card tags with a 1200x630 preview image (`icons/
 │   ├── collection.js # My collection: storage, rendering, import/export
 │   ├── community.js  # Community tab: talks to the API
 │   ├── account.js    # Sign up / log in dialog and header account bar
+│   ├── comments.js   # Comment threads under community songs
 │   ├── theme.js      # Light/dark theme toggle
 │   └── toast.js      # Toast messages
 ├── server/
@@ -112,4 +114,4 @@ Pages ship Open Graph / Twitter card tags with a 1200x630 preview image (`icons/
 
 ## 🔭 Ideas for next steps
 - Deploy it (for example on Render or Railway) so the Community tab is public
-- Comments, playlists and tags
+- Playlists
