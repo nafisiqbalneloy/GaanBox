@@ -341,6 +341,7 @@ button.badge.tag:hover { background: var(--surface-2); }
 
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; margin-top: var(--space-4); font-size: var(--fs-sm); }
 .actions a { font-weight: 600; }
+.actions select.playlist-pick { width: auto; margin-bottom: 0; padding: 2px var(--space-3); font-size: var(--fs-sm); max-width: 11rem; }
 
 .player { width: 100%; height: 220px; border: 0; border-radius: var(--radius-sm); margin-top: var(--space-4); }
 

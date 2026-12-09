@@ -12,12 +12,12 @@
 - [x] 9. Accounts: sign up / login (scrypt, signed session cookies)
   - [x] Accounts API: users table, scrypt, signed cookies, tests (#13)
   - [x] Sign-up / login UI and linking shared songs to accounts (#15)
-- [ ] 10. Playlists, tags/genres, comments, Song of the day
+- [x] 10. Playlists, tags/genres, comments, Song of the day
   - [x] Song of the day API (`GET /api/songs/of-the-day`) with tests
   - [x] Song of the day card in the Community tab
   - [x] Tags in My collection (add, edit, click to filter, kept in export/import)
   - [x] Tags/genres on Community songs (shared with songs, `#tag` search, click to filter)
-  - [ ] Playlists
+  - [x] Playlists in My collection (create, add/remove songs, filter, delete; kept in the browser, with tests)
   - [x] Comments API (list, add, delete; limits, rate limit, tests)
   - [x] Comments in the Community tab (UI)
 - [x] 11. CI (GitHub Actions), Dockerfile, deployment guide, security pass

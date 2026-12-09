@@ -1,7 +1,12 @@
 import { isValidUrl, getEmbedUrl, filterAndSort, normalizeSong, parseTags, el } from './helpers.js';
 import { showToast } from './toast.js';
+import {
+  normalizePlaylists, createPlaylist, deletePlaylist, toggleSongInPlaylist,
+  removeSongFromPlaylists, songsInPlaylist,
+} from './playlists.js';
 
 const STORAGE_KEY = 'songs';
+const PLAYLISTS_KEY = 'playlists';
 
 function loadSongs() {
   try {
@@ -21,11 +26,28 @@ function saveSongs(songs) {
   }
 }
 
+function loadPlaylists() {
+  try {
+    return normalizePlaylists(JSON.parse(localStorage.getItem(PLAYLISTS_KEY)));
+  } catch (_) {
+    return [];
+  }
+}
+
+function savePlaylists(playlists) {
+  try {
+    localStorage.setItem(PLAYLISTS_KEY, JSON.stringify(playlists));
+  } catch (_) {
+    showToast('Could not save: browser storage is full or blocked.');
+  }
+}
+
 /* ---------- UI ---------- */
 
 /** Wires up the "My collection" tab. `onShare(song)` is called by the Share button. */
 export function initCollection({ onShare }) {
   let songs = [];
+  let playlists = [];
   let editingId = null;
   let favoritesOnly = false;
   const expanded = new Set();
@@ -36,11 +58,13 @@ export function initCollection({ onShare }) {
     link: $('song-link'), mood: $('song-mood'), tags: $('song-tags'), story: $('song-story'), count: $('char-count'),
     error: $('form-error'), submit: $('submit-btn'), cancel: $('cancel-edit'),
     search: $('search'), sort: $('sort'), favBtn: $('fav-filter'),
+    plFilter: $('playlist-filter'), plNew: $('playlist-new'), plDelete: $('playlist-delete'),
     total: $('count'), list: $('song-list'), exportBtn: $('export-btn'), importFile: $('import-file'),
   };
 
   function render() {
-    const visible = filterAndSort(songs, {
+    renderPlaylistFilter();
+    const visible = filterAndSort(songsInPlaylist(songs, playlists, els.plFilter.value), {
       query: els.search.value, sort: els.sort.value, favoritesOnly,
     });
     els.list.replaceChildren();
@@ -58,6 +82,60 @@ export function initCollection({ onShare }) {
     }
 
     visible.forEach(song => els.list.appendChild(renderSong(song)));
+  }
+
+  function renderPlaylistFilter() {
+    const current = playlists.some(p => p.id === els.plFilter.value) ? els.plFilter.value : '';
+    els.plFilter.replaceChildren(
+      el('option', { value: '', text: 'All songs' }),
+      ...playlists.map(p => el('option', { value: p.id, text: `${p.name} (${p.songIds.length})` }))
+    );
+    els.plFilter.value = current;
+    els.plFilter.hidden = !playlists.length;
+    els.plDelete.hidden = !current;
+  }
+
+  function renderPlaylistPicker(song) {
+    if (!playlists.length) return null;
+    const picker = el('select', { class: 'playlist-pick', 'aria-label': `Add or remove "${song.name}" in a playlist` },
+      el('option', { value: '', text: '📋 Playlists…' }),
+      ...playlists.map(p => el('option', {
+        value: p.id, text: `${p.songIds.includes(song.id) ? '✓ ' : '+ '}${p.name}`,
+      }))
+    );
+    picker.addEventListener('change', () => {
+      const id = picker.value;
+      if (!id) return;
+      const pl = playlists.find(p => p.id === id);
+      const had = pl.songIds.includes(song.id);
+      playlists = toggleSongInPlaylist(playlists, id, song.id);
+      savePlaylists(playlists);
+      render();
+      showToast(had ? `Removed from ${pl.name}.` : `Added to ${pl.name} 📋`);
+    });
+    return picker;
+  }
+
+  function newPlaylist() {
+    const name = prompt('Name your playlist:');
+    if (name === null) return;
+    const result = createPlaylist(playlists, name);
+    if (result.error) { showToast(result.error); return; }
+    playlists = result.playlists;
+    savePlaylists(playlists);
+    els.plFilter.value = result.playlist.id;
+    render();
+    showToast(`Playlist "${result.playlist.name}" created. Add songs with the 📋 menu.`);
+  }
+
+  function removePlaylist() {
+    const pl = playlists.find(p => p.id === els.plFilter.value);
+    if (!pl || !confirm(`Delete playlist "${pl.name}"? Its songs stay in your collection.`)) return;
+    playlists = deletePlaylist(playlists, pl.id);
+    savePlaylists(playlists);
+    els.plFilter.value = '';
+    render();
+    showToast('Playlist deleted.');
   }
 
   function renderSong(song) {
@@ -88,6 +166,7 @@ export function initCollection({ onShare }) {
         class: 'link-btn', type: 'button', text: isOpen ? 'Hide player' : '▶ Play here',
         onclick: () => { isOpen ? expanded.delete(song.id) : expanded.add(song.id); render(); },
       }) : null,
+      renderPlaylistPicker(song),
       el('button', {
         class: 'link-btn', type: 'button', text: '🌍 Share',
         onclick: () => onShare(song),
@@ -121,6 +200,8 @@ export function initCollection({ onShare }) {
     const s = songs.find(x => x.id === id);
     if (!s || !confirm(`Delete "${s.name}"?`)) return;
     songs = songs.filter(x => x.id !== id);
+    playlists = removeSongFromPlaylists(playlists, id);
+    savePlaylists(playlists);
     expanded.delete(id);
     if (editingId === id) resetForm();
     saveSongs(songs);
@@ -230,6 +311,9 @@ export function initCollection({ onShare }) {
     els.favBtn.classList.toggle('active', favoritesOnly);
     render();
   });
+  els.plFilter.addEventListener('change', render);
+  els.plNew.addEventListener('click', newPlaylist);
+  els.plDelete.addEventListener('click', removePlaylist);
   els.exportBtn.addEventListener('click', exportSongs);
   els.importFile.addEventListener('change', e => {
     if (e.target.files[0]) importSongs(e.target.files[0]);
@@ -237,8 +321,9 @@ export function initCollection({ onShare }) {
   });
 
   songs = loadSongs();
+  playlists = loadPlaylists();
   saveSongs(songs); // migrate songs from the first version to the new format
   render();
 
-  return { refresh() { songs = loadSongs(); render(); } };
+  return { refresh() { songs = loadSongs(); playlists = loadPlaylists(); render(); } };
 }

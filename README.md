@@ -10,6 +10,7 @@ A small web app where people share their favourite songs **along with the story 
 - **Add songs** with name, artist, link, optional mood and tags, and the story behind them
 - **Play in the page**: YouTube and Spotify links get an embedded player
 - **Edit and delete** any entry
+- **Playlists**: group songs from your collection into named playlists (up to 20), add or remove a song with the 📋 menu on its card, and filter the list by playlist
 - **Favourites**: mark songs with ♥ and filter to show only those
 - **Search** across songs, artists, stories, moods and tags (type `#tag`, or click a tag, to filter by tag), and **sort** by newest, oldest, song or artist
 - **Export / import** your collection as a JSON file (backup or move to another browser)
