@@ -95,6 +95,7 @@ Pages ship Open Graph / Twitter card tags with a 1200x630 preview image (`icons/
 │   ├── community.js  # Community tab: talks to the API
 │   ├── account.js    # Sign up / log in dialog and header account bar
 │   ├── comments.js   # Comment threads under community songs
+│   ├── playlists.js  # Playlists in My collection (stored in the browser)
 │   ├── theme.js      # Light/dark theme toggle
 │   └── toast.js      # Toast messages
 ├── server/
@@ -103,8 +104,7 @@ Pages ship Open Graph / Twitter card tags with a 1200x630 preview image (`icons/
 │   ├── static.js     # Static file responses: gzip, ETag / 304
 │   ├── store.js      # SQLite storage (node:sqlite) + legacy JSON import
 │   └── validate.js   # Input validation
-├── test/api.test.js      # API tests (Node test runner)
-├── test/helpers.test.js  # Front-end helper unit tests
+├── test/                 # Node test runner: API, helpers, playlists, static files, accessibility, offline shell
 └── package.json
 ```
 
@@ -115,4 +115,3 @@ Pages ship Open Graph / Twitter card tags with a 1200x630 preview image (`icons/
 
 ## 🔭 Ideas for next steps
 - Deploy it (for example on Render or Railway) so the Community tab is public
-- Playlists
