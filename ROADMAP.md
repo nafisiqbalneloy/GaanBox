@@ -29,3 +29,4 @@
   - [x] Accessibility: accessible names for form fields, labelled tab panels (with tests)
   - [x] Performance: gzip and ETag revalidation for static files (with tests)
   - [x] Offline: tests guard the service worker precache list against missing modules
+  - [x] Embeds: Spotify links with a locale prefix (`/intl-de/track/...`) and YouTube `/live/` links (with tests)

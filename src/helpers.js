@@ -22,13 +22,14 @@ export function getEmbedUrl(link) {
   if (host === 'youtube.com' || host === 'music.youtube.com') {
     let id = u.searchParams.get('v');
     if (!id) {
-      const m = u.pathname.match(/^\/(?:embed|shorts)\/([\w-]{11})/);
+      const m = u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/);
       id = m ? m[1] : null;
     }
     return id && /^[\w-]{11}$/.test(id) ? `https://www.youtube.com/embed/${id}` : null;
   }
   if (host === 'open.spotify.com') {
-    const m = u.pathname.match(/^\/(track|album|playlist|episode)\/([A-Za-z0-9]+)/);
+    // Share links may carry a locale prefix, e.g. /intl-de/track/<id>.
+    const m = u.pathname.match(/^(?:\/intl-[a-z]{2}(?:-[A-Za-z]{2,4})?)?\/(track|album|playlist|episode)\/([A-Za-z0-9]+)/);
     return m ? `https://open.spotify.com/embed/${m[1]}/${m[2]}` : null;
   }
   return null;
