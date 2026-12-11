@@ -18,6 +18,7 @@ test('getEmbedUrl handles YouTube link shapes', () => {
   assert.equal(getEmbedUrl(`https://m.youtube.com/watch?v=${id}`), want);
   assert.equal(getEmbedUrl(`https://music.youtube.com/watch?v=${id}`), want);
   assert.equal(getEmbedUrl(`https://youtu.be/${id}`), want);
+  assert.equal(getEmbedUrl(`https://www.youtube.com/live/${id}?feature=share`), want);
   assert.equal(getEmbedUrl(`https://www.youtube.com/shorts/${id}`), want);
   assert.equal(getEmbedUrl(`https://www.youtube.com/embed/${id}`), want);
   assert.equal(getEmbedUrl('https://youtu.be/short'), null);
@@ -29,7 +30,16 @@ test('getEmbedUrl handles Spotify and rejects other hosts', () => {
     getEmbedUrl('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc'),
     'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC'
   );
+  assert.equal(
+    getEmbedUrl('https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC?si=abc'),
+    'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC'
+  );
+  assert.equal(
+    getEmbedUrl('https://open.spotify.com/intl-pt-br/album/1DFixLWuPkv3KT3TnV35m3'),
+    'https://open.spotify.com/embed/album/1DFixLWuPkv3KT3TnV35m3'
+  );
   assert.equal(getEmbedUrl('https://open.spotify.com/artist/abc'), null);
+  assert.equal(getEmbedUrl('https://open.spotify.com/intl-de/artist/abc'), null);
   assert.equal(getEmbedUrl('https://example.com/watch?v=dQw4w9WgXcQ'), null);
   assert.equal(getEmbedUrl('nonsense'), null);
 });
