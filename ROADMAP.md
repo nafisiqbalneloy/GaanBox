@@ -30,3 +30,4 @@
   - [x] Performance: gzip and ETag revalidation for static files (with tests)
   - [x] Offline: tests guard the service worker precache list against missing modules
   - [x] Embeds: Spotify links with a locale prefix (`/intl-de/track/...`) and YouTube `/live/` links (with tests)
+  - [x] Docs: screenshots in the README (with a test for broken image and file links)

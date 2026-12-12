@@ -6,6 +6,16 @@ A small web app where people share their favourite songs **along with the story 
 ![CSS](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 
+## 📸 Screenshots
+
+| Community feed with the Song of the day (light theme) | Mobile layout (dark theme) |
+|---|---|
+| <img src="docs/screenshots/community-light.png" alt="Community tab in the light theme: a Song of the day card above the search box and the list of shared songs" width="520"> | <img src="docs/screenshots/mobile-dark.png" alt="GaanBox on a phone in the dark theme, showing the tabs and the Add a song form" width="220"> |
+
+<img src="docs/screenshots/collection-dark.png" alt="My collection in the dark theme: search, sort, favorites and playlist controls above two songs with their tags and stories" width="760">
+
+The songs shown are made-up sample data.
+
 ## ✨ Features
 - **Add songs** with name, artist, link, optional mood and tags, and the story behind them
 - **Play in the page**: YouTube and Spotify links get an embedded player
@@ -104,7 +114,8 @@ Pages ship Open Graph / Twitter card tags with a 1200x630 preview image (`icons/
 │   ├── static.js     # Static file responses: gzip, ETag / 304
 │   ├── store.js      # SQLite storage (node:sqlite) + legacy JSON import
 │   └── validate.js   # Input validation
-├── test/                 # Node test runner: API, helpers, playlists, static files, accessibility, offline shell
+├── test/                 # Node test runner: API, helpers, playlists, static files, accessibility, offline shell, doc links
+├── docs/                 # Deployment guide and README screenshots
 └── package.json
 ```
 
