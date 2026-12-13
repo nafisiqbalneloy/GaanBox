@@ -103,6 +103,7 @@ Pages ship Open Graph / Twitter card tags with a 1200x630 preview image (`icons/
 │   ├── helpers.js    # Pure helpers (URL check, embeds, search/sort, normalize) + DOM builder
 │   ├── collection.js # My collection: storage, rendering, import/export
 │   ├── community.js  # Community tab: talks to the API
+│   ├── feed.js       # Community paging state; ignores outdated replies
 │   ├── account.js    # Sign up / log in dialog and header account bar
 │   ├── comments.js   # Comment threads under community songs
 │   ├── playlists.js  # Playlists in My collection (stored in the browser)
@@ -114,7 +115,7 @@ Pages ship Open Graph / Twitter card tags with a 1200x630 preview image (`icons/
 │   ├── static.js     # Static file responses: gzip, ETag / 304
 │   ├── store.js      # SQLite storage (node:sqlite) + legacy JSON import
 │   └── validate.js   # Input validation
-├── test/                 # Node test runner: API, helpers, playlists, static files, accessibility, offline shell, doc links
+├── test/                 # Node test runner: API, helpers, playlists, static files, accessibility, offline shell, doc links, feed paging
 ├── docs/                 # Deployment guide and README screenshots
 └── package.json
 ```
