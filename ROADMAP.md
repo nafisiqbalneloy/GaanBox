@@ -31,3 +31,4 @@
   - [x] Offline: tests guard the service worker precache list against missing modules
   - [x] Embeds: Spotify links with a locale prefix (`/intl-de/track/...`) and YouTube `/live/` links (with tests)
   - [x] Docs: screenshots in the README (with a test for broken image and file links)
+  - [x] Community feed: slow search or sort replies no longer show outdated results; failed "Load more" can be retried (with tests)

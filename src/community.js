@@ -1,6 +1,7 @@
 import { getEmbedUrl, el, parseTags } from './helpers.js';
 import { showToast } from './toast.js';
 import { initComments } from './comments.js';
+import { createFeed } from './feed.js';
 
 /* Community feed: talks to the GaanBox server (see server/index.js). */
 /** `onSavedToMine()` is called after a community song is copied into My collection. */
@@ -22,10 +23,12 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     store.set(CLIENT_KEY, clientId);
   }
 
-  let page = 1;
-  let total = 0;
-  let loaded = [];
-  let loading = false;
+  const feed = createFeed(page => {
+    const params = new URLSearchParams({
+      q: $('c-search').value, sort: $('c-sort').value, page: String(page), pageSize: String(PAGE_SIZE),
+    });
+    return api(`/api/songs?${params}`);
+  });
   const expanded = new Set();
 
   async function api(path, options = {}) {
@@ -62,8 +65,8 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
   /* ---------- feed ---------- */
 
   async function reload() {
-    page = 1;
-    loaded = [];
+    feed.reset();
+    $('c-more').hidden = true;
     comments.reset();
     loadSongOfTheDay();
     await loadPage();
@@ -96,29 +99,25 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
   }
 
   async function loadPage() {
-    if (loading) return;
-    loading = true;
     $('c-status').textContent = 'Loading…';
-    if (!loaded.length) showSkeletons();
+    if (!feed.items.length) showSkeletons();
     try {
-      const params = new URLSearchParams({
-        q: $('c-search').value, sort: $('c-sort').value, page: String(page), pageSize: String(PAGE_SIZE),
-      });
-      const data = await api(`/api/songs?${params}`);
-      total = data.total;
-      loaded = loaded.concat(data.items);
+      if (!await feed.loadNext()) return; // a newer request owns the screen
       render();
     } catch (err) {
-      $('c-list').replaceChildren(el('p', {
-        class: 'empty',
-        text: location.protocol === 'file:'
-          ? 'The community needs the GaanBox server. Run "npm start" and open http://localhost:3000.'
-          : `Could not load the community: ${err.message}`,
-      }));
-      $('c-status').textContent = '';
-      $('c-more').hidden = true;
-    } finally {
-      loading = false;
+      if (feed.items.length) { // "Load more" failed: keep what is on screen so it can be retried
+        render();
+        showToast(`Could not load more songs: ${err.message}`);
+      } else {
+        $('c-list').replaceChildren(el('p', {
+          class: 'empty',
+          text: location.protocol === 'file:'
+            ? 'The community needs the GaanBox server. Run "npm start" and open http://localhost:3000.'
+            : `Could not load the community: ${err.message}`,
+        }));
+        $('c-status').textContent = '';
+        $('c-more').hidden = true;
+      }
       $('c-list').removeAttribute('aria-busy');
     }
   }
@@ -126,13 +125,14 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
   function render() {
     const list = $('c-list');
     list.replaceChildren();
+    list.removeAttribute('aria-busy');
     renderSongOfTheDay();
-    $('c-status').textContent = total ? `${total} shared song${total === 1 ? '' : 's'}` : '';
-    if (!loaded.length) {
+    $('c-status').textContent = feed.total ? `${feed.total} shared song${feed.total === 1 ? '' : 's'}` : '';
+    if (!feed.items.length) {
       list.appendChild(el('p', { class: 'empty', text: 'Nothing here yet. Be the first to share a song 🎧' }));
     }
-    loaded.forEach(song => list.appendChild(card(song)));
-    $('c-more').hidden = loaded.length >= total;
+    feed.items.forEach(song => list.appendChild(card(song)));
+    $('c-more').hidden = feed.items.length >= feed.total;
   }
 
   function card(song) {
@@ -208,8 +208,7 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
       await api(`/api/songs/${song.id}`, { method: 'DELETE', headers: tokens[song.id] ? { 'X-Edit-Token': tokens[song.id] } : {} });
       delete tokens[song.id];
       store.set(TOKENS_KEY, tokens);
-      loaded = loaded.filter(s => s.id !== song.id);
-      total = Math.max(0, total - 1);
+      feed.remove(song.id);
       render();
       showToast('Removed from the community.');
     } catch (err) { showToast(err.message); }
@@ -265,7 +264,7 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     $(`tab-btn-${target}`).focus();
   });
   $('c-sort').addEventListener('change', reload);
-  $('c-more').addEventListener('click', () => { page += 1; loadPage(); });
+  $('c-more').addEventListener('click', loadPage);
   let timer;
   $('c-search').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(reload, 300); });
 
