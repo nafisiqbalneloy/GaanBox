@@ -91,7 +91,7 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 #toss { color: #9b2216; margin-left: auto; }
 .hint { margin-top: 3rem; font-size: 1.25rem; max-width: 17em; }
 
-.toast { position: fixed; left: 50%; bottom: 1.5rem; translate: -50% 0; z-index: 500; padding: .6rem 1.1rem; background: var(--kagoj); color: var(--botol); opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 92vw; }
+.toast { position: fixed; width: max-content; left: 50%; bottom: 1.5rem; translate: -50% 0; z-index: 500; padding: .6rem 1.1rem; background: var(--kagoj); color: var(--botol); opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 92vw; }
 .toast.on { opacity: 1; }
 .flying { position: fixed; z-index: 400; pointer-events: none; }
 
@@ -140,9 +140,7 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 .sharing li { padding-left: .3rem; margin-bottom: .5rem; line-height: 1.5; }
 .sharing-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1rem; }
 .sharing .play:disabled { cursor: default; }
-.sharing .line-btn { min-height: 2.9rem; }
-#sharing textarea { position: absolute; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
-.tip { font-size: 1rem; line-height: 1.5; margin-bottom: .5rem; }
+textarea[readonly] { position: absolute; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
 #sharing-note { min-height: 1.65em; margin: .7rem 0 .2rem; user-select: text; overflow-wrap: anywhere; }
 
 @media (max-width: 1100px) {
@@ -156,21 +154,16 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
   .tabs { width: calc(min(80cqi, 46svh) * 1.14); padding-left: calc(min(80cqi, 46svh) * .045); }
   .top { gap: .5rem; }
   .top h1 { font-size: 1.55rem; margin-right: auto; }
-  .top p { order: 1; flex-basis: 100%; }
+  .top p { order: 1; flex: 1 0 60%; }
+  #insta { order: 2; }
   .top .ticket { padding-inline: 1rem; }
   .top .tag { padding: .2rem .9rem 0 2rem; }
   .sharing .chit { grid-template-columns: 1fr; gap: 1.1rem; padding: 1.3rem 1.2rem 1.2rem 1.7rem; }
   .sharing img { width: auto; height: min(30dvh, 18rem); margin: 0 auto; }
   .sharing h2 { font-size: 1.7rem; }
   .sharing ol { margin: .5rem 0 .9rem; }
-  .sharing-words { display: grid; grid-template-columns: 1fr auto; align-items: center; }
-  .sharing-words > * { grid-column: 1 / -1; }
-  .sharing-tools { display: contents; }
-  .sharing-tools .play { grid-column: 1 / -1; }
-  #sharing-note { order: 1; margin: .4rem 0 .1rem; }
-  .tip { order: 2; }
-  #copy { order: 3; grid-column: 1; justify-self: start; }
-  #sharing-close { order: 3; grid-column: 2; }
+  .sharing-tools .play { width: 100%; }
+  #sharing-note { margin: .4rem 0 .1rem; }
   .listen { padding-top: .5rem; scroll-margin-top: .5rem; }
   .letter { order: 3; padding: 1.4rem 1.2rem 1.4rem 1.7rem; }
   .key { grid-template-columns: auto minmax(0, 1fr); }
