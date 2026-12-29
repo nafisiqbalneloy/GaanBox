@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>আমার গানবাক্স</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#113d36">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/anek-bengali.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/owner.css">
+  <script type="module" src="/js/owner.mjs"></script>
+</head>
+<body>
+  <main class="lock" id="lock" hidden>
+    <form id="key-form" class="locked-box">
+      <div class="box-inside"></div>
+      <div class="box-front"><span>গানবাক্স</span></div>
+      <div class="key">
+        <label for="key">চাবি</label>
+        <input id="key" type="password" autocomplete="current-password">
+        <button class="btn">খোলো</button>
+      </div>
+      <p id="key-note" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="room" hidden>
+    <header class="top">
+      <h1 class="mark">গানবাক্স</h1>
+      <p id="count"></p>
+      <button class="text-btn" id="share">লিংক কপি করো</button>
+      <button class="text-btn" id="close">বন্ধ করো</button>
+    </header>
+
+    <main class="shop">
+      <section class="dig" aria-label="বাক্সের রেকর্ড">
+        <div class="tabs" id="tabs" role="group" aria-label="কোনগুলো দেখব">
+          <button data-show="all" aria-pressed="true">সব</button>
+          <button data-show="new" aria-pressed="false">না শোনা</button>
+          <button data-show="kept" aria-pressed="false">তুলে রাখা</button>
+        </div>
+        <div class="crate" id="crate">
+          <div class="box-inside"></div>
+          <div class="files" id="files"></div>
+          <p class="nothing" id="nothing" hidden></p>
+          <div class="box-front"><span>গানবাক্স</span></div>
+        </div>
+        <div class="dig-tools" id="dig-tools">
+          <button class="flip" id="prev" aria-label="আগেরটা"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
+          <button class="btn play" id="pick">এটা বাজাও</button>
+          <button class="flip" id="next" aria-label="পরেরটা"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+          <button class="text-btn" id="blind">চোখ বুজে একটা তোলো</button>
+        </div>
+      </section>
+
+      <section class="listen" id="listen" aria-label="যেটা বাজছে">
+        <div class="deck" id="deck">
+          <div class="mat"></div>
+          <div class="seat" id="seat"></div>
+          <div class="spindle"></div>
+          <button class="stop" id="stop" aria-label="থামাও" disabled></button>
+          <svg class="arm" id="arm" viewBox="0 0 640 500" aria-hidden="true">
+            <g class="arm-base"><circle cx="545" cy="105" r="44"/><circle cx="545" cy="105" r="33"/></g>
+            <g class="arm-turn" id="arm-turn">
+              <rect class="weight" x="531" y="38" width="28" height="40" rx="3"/>
+              <path class="tube" d="M545 72V352L531 388"/>
+              <path class="shell" d="m522 380 20 7-13 40-19-7z"/>
+              <circle class="pivot" cx="545" cy="105" r="17"/>
+            </g>
+          </svg>
+        </div>
+        <div class="player" id="player"></div>
+      </section>
+
+      <article class="chit letter" id="letter" tabindex="-1" hidden>
+        <h2 id="l-title"></h2>
+        <p id="l-artist"></p>
+        <p class="story" id="l-story"></p>
+        <p class="when" id="l-when"></p>
+        <div class="letter-tools">
+          <button class="text-btn" id="keep"></button>
+          <a id="l-link" target="_blank" rel="noopener"></a>
+          <button class="text-btn" id="toss">ফেলে দাও</button>
+        </div>
+      </article>
+      <p class="hint" id="hint">একটা রেকর্ড তোলো। সঙ্গে আসা গল্পটা এখানে খুলবে।</p>
+    </main>
+  </div>
+  <p class="toast" id="toast" role="status"></p>
+</body>
+</html>

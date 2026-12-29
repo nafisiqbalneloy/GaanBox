@@ -1,0 +1,364 @@
+import { makeRecord, makeSleeve, print, turntable, make, go, wait, ask, bn, day, calm } from './record.mjs';
+import { embedFor } from './links.mjs';
+
+const $ = id => document.getElementById(id);
+const crate = $('crate');
+const files = $('files');
+
+let songs = [];
+let show = 'all';
+let at = 0;             // which record in the current list is at the front
+let playing = null;     // { song, record, deck }
+let busy = false;
+
+// The record on the turntable stays under "unheard" until another one is played.
+const list = () => songs.filter(s => (show === 'new' ? !s.heard || s === playing?.song : show === 'kept' ? s.kept : true));
+const sheets = new Map(); // song id -> its sleeve in the crate
+
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('on');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => $('toast').classList.remove('on'), 3200);
+}
+
+/** Runs a request; a lapsed session sends the owner back to the lock. */
+async function tell(...args) {
+  try { return await ask(...args); } catch (err) {
+    if (err.status === 401) location.reload(); else toast(err.message);
+    throw err;
+  }
+}
+
+/* ---------- lock ---------- */
+
+async function open() {
+  try {
+    ({ songs } = await ask('GET', '/api/songs'));
+    $('lock').hidden = true;
+    $('room').hidden = false;
+    draw();
+  } catch (err) {
+    $('lock').hidden = false;
+    if (err.status !== 401) $('key-note').textContent = err.message;
+    $('key').focus();
+  }
+}
+
+$('key-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('key-note').textContent = '';
+  try {
+    await ask('POST', '/api/chabi', { password: $('key').value });
+    $('key').value = '';
+    await open();
+  } catch (err) {
+    $('key-note').textContent = err.message;
+    $('key').select();
+    go($('key-form'), [0, -10, 9, -6, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), 340, 'ease-out');
+  }
+});
+$('close').addEventListener('click', async () => { await tell('DELETE', '/api/chabi'); location.reload(); });
+
+$('share').addEventListener('click', async () => {
+  const url = `${location.origin}/`;
+  try { await navigator.clipboard.writeText(url); toast('লিংক কপি হয়েছে। এবার পাঠিয়ে দাও।'); } catch (_) { toast(url); }
+});
+
+/* ---------- crate ---------- */
+
+function sheet(song) {
+  if (sheets.has(song.id)) return sheets.get(song.id);
+  const node = make('button', 'file');
+  node.type = 'button';
+  const record = makeRecord({ small: true });
+  node.append(make('span', 'back'), record, makeSleeve(song));
+  node.setAttribute('aria-label', [song.title, song.artist].filter(Boolean).join(', '));
+  node.addEventListener('click', () => {
+    if (dragged) return;
+    const i = list().indexOf(song);
+    if (i === at) play(song); else turnTo(i);
+  });
+  files.append(node);
+  print(record, song);
+  sheets.set(song.id, node);
+  return node;
+}
+
+function draw() {
+  const shown = list();
+  at = Math.max(0, Math.min(at, shown.length - 1));
+  const near = new Set();
+  shown.forEach((song, i) => {
+    const d = i - at;
+    if (d < -2 || d > 7) return;
+    near.add(song.id);
+    const fresh = !sheets.has(song.id);
+    const node = sheet(song);
+    if (fresh) node.style.transform = d < 0 ? 'translateY(30%) rotateX(-84deg)' : 'translateY(-46%) scale(.72)';
+    if (fresh) node.getBoundingClientRect(); // so it moves in from there
+    // Behind: further back, smaller, darker. In front: tipped toward you and out of the way.
+    node.style.transform = d < 0 ? 'translateY(30%) rotateX(-84deg)' : `translateY(${-13.1 * d + .55 * d * d}%) scale(${1 - .035 * d})`;
+    node.style.filter = d > 0 ? `brightness(${1 - .075 * d})` : '';
+    node.style.opacity = d < 0 || d > 6 ? 0 : 1;
+    node.style.zIndex = 100 - d;
+    node.style.pointerEvents = d < 0 || d > 6 ? 'none' : '';
+    node.tabIndex = d === 0 ? 0 : -1;
+    node.classList.toggle('out', playing?.song === song);
+    const tag = node.querySelector('.unheard');
+    if (song.heard) tag?.remove(); else if (!tag) node.append(make('span', 'unheard', 'না শোনা'));
+  });
+  for (const [id, node] of sheets) if (!near.has(id)) { node.remove(); sheets.delete(id); }
+
+  const unheard = songs.filter(s => !s.heard).length;
+  $('count').textContent = songs.length ? `${bn(songs.length)}টা গান${unheard ? `, ${bn(unheard)}টা এখনো শোনা হয়নি` : ', সব শোনা'}` : '';
+  $('nothing').hidden = shown.length > 0;
+  $('nothing').textContent = !songs.length ? 'বাক্স খালি। লিংকটা কপি করে বন্ধুদের পাঠাও, গান পড়তে শুরু করবে।'
+    : show === 'new' ? 'সবগুলোই শোনা হয়ে গেছে।' : 'এখনো কিছু তুলে রাখোনি।';
+  $('dig-tools').hidden = !shown.length;
+  $('prev').disabled = at === 0;
+  $('next').disabled = at >= shown.length - 1;
+  $('blind').hidden = shown.length < 2;
+  $('pick').textContent = playing && shown[at] === playing.song ? 'এটাই বাজছে' : 'এটা বাজাও';
+}
+
+function turnTo(i) {
+  at = i;
+  draw();
+}
+
+let dragged = false;
+$('prev').addEventListener('click', () => turnTo(at - 1));
+$('next').addEventListener('click', () => turnTo(at + 1));
+$('pick').addEventListener('click', () => play(list()[at]));
+crate.addEventListener('keydown', e => {
+  const by = { ArrowDown: -1, ArrowLeft: -1, ArrowUp: 1, ArrowRight: 1 }[e.key];
+  if (!by) return;
+  e.preventDefault();
+  turnTo(at + by);
+  sheets.get(list()[at]?.id)?.focus();
+});
+// Pull down to tip the front record forward, push up to bring it back.
+crate.addEventListener('pointerdown', e => {
+  dragged = false;
+  let from = e.clientY;
+  const move = p => {
+    const by = Math.trunc((p.clientY - from) / 42);
+    if (!by) return;
+    dragged = true;
+    from = p.clientY;
+    turnTo(at + by);
+  };
+  const end = () => { removeEventListener('pointermove', move); };
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', end, { once: true });
+  addEventListener('pointercancel', end, { once: true });
+});
+let rolled = 0;
+crate.addEventListener('wheel', e => {
+  const next = at + Math.sign(e.deltaY);
+  if (next < 0 || next >= list().length) return; // at either end the page scrolls as usual
+  e.preventDefault();
+  rolled = Math.sign(rolled) === Math.sign(e.deltaY) ? rolled + e.deltaY : e.deltaY;
+  if (Math.abs(rolled) >= 50) { rolled = 0; turnTo(next); }
+}, { passive: false });
+
+$('tabs').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  show = button.dataset.show;
+  at = 0;
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', String(b === button));
+  draw();
+});
+
+/** Riffles through the box without looking and plays whatever comes up, unheard ones first. */
+$('blind').addEventListener('click', async () => {
+  if (busy) return;
+  const shown = list();
+  const rest = shown.filter(s => s !== playing?.song);
+  const unheard = rest.filter(s => !s.heard);
+  const from = unheard.length ? unheard : rest;
+  const song = from[Math.floor(Math.random() * from.length)];
+  if (!calm.matches) {
+    crate.classList.add('riffle');
+    for (let i = 0; i < 9; i += 1) { turnTo((at + 1 + Math.floor(Math.random() * 3)) % shown.length); await wait(85 + i * 9); }
+    crate.classList.remove('riffle');
+  }
+  turnTo(shown.indexOf(song));
+  await wait(480);
+  play(song);
+});
+
+/* ---------- turntable ---------- */
+
+const REST = -3;
+const FIRST = 33;  // the needle at the outer groove
+const LAST = 47;   // and at the run-out
+function arm(angle, tracking = false) {
+  $('arm-turn').classList.toggle('tracking', tracking);
+  $('arm-turn').style.transform = `rotate(${angle}deg)`;
+}
+
+async function fly(record, from, to, ms) {
+  const [a, b] = [from, to].map(n => n.getBoundingClientRect());
+  record.classList.add('flying');
+  record.style.visibility = '';
+  Object.assign(record.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px` });
+  document.body.append(record);
+  const start = `translate(${a.left + a.width / 2 - b.left - b.width / 2}px, ${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${a.width / b.width})`;
+  // Straight up out of the sleeve first, then across.
+  const lift = `translateY(${-a.height * .75}px) ${start}`;
+  await go(record, [{ transform: start, easing: 'cubic-bezier(.4,0,.5,1)' }, { transform: lift, offset: .42, easing: 'cubic-bezier(.4,0,.2,1)' }, { transform: 'none' }], ms, 'linear');
+  record.getAnimations().forEach(x => x.cancel());
+  record.classList.remove('flying');
+  record.removeAttribute('style');
+}
+
+async function play(song) {
+  if (busy || !song || playing?.song === song) return;
+  busy = true;
+  try {
+    const old = playing;
+    if (old) {
+      $('player').replaceChildren();
+      old.deck.rest();
+      arm(REST);
+      await wait(620);
+      await go(old.record, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-18%) scale(.96)', opacity: 0 }], 240, 'ease-in');
+      old.record.remove();
+    }
+    const source = sheets.get(song.id)?.querySelector('.record') || $('files');
+    const record = makeRecord();
+    const deck = turntable(record, { onHand: () => { if (playing?.on) deck.spin(45); else deck.coast(); } });
+    playing = { song, record, deck, on: false };
+    at = Math.max(0, list().indexOf(song)); // the one it replaces may just have left the list
+    const small = matchMedia('(max-width: 760px)').matches;
+    if (small) { $('listen').scrollIntoView({ behavior: 'instant', block: 'start' }); }
+    record.style.visibility = 'hidden';
+    $('seat').append(record);
+    print(record, song);
+    draw();
+    await fly(record, source, $('seat'), small ? 700 : 950);
+    $('seat').append(record);
+    unfold(song);
+    deck.spin(45);
+    arm(FIRST);
+    await wait(900);
+    playing.on = true;
+    $('stop').disabled = false;
+    button();
+    load(song);
+    if (!song.heard) {
+      song.heard = true;
+      tell('PATCH', `/api/songs?id=${song.id}`, { heard: true }).catch(() => { song.heard = false; });
+    }
+  } finally {
+    busy = false;
+    draw();
+  }
+}
+
+function unfold(song) {
+  $('hint').hidden = true;
+  $('letter').hidden = false;
+  $('l-title').textContent = song.title;
+  $('l-artist').textContent = song.artist;
+  $('l-story').textContent = song.story;
+  $('l-when').textContent = `${day(song.createdAt)} তারিখে বাক্সে পড়েছে`;
+  const query = encodeURIComponent(`${song.title} ${song.artist}`.trim());
+  $('l-link').href = song.link || `https://www.youtube.com/results?search_query=${query}`;
+  $('l-link').textContent = song.link ? 'আসল লিংক' : 'ইউটিউবে খোঁজো';
+  $('keep').textContent = song.kept ? 'তুলে রেখেছ, ছাড়ো' : 'তুলে রাখো';
+  $('toss').textContent = 'ফেলে দাও';
+  delete $('toss').dataset.sure;
+}
+
+function button() {
+  $('stop').classList.toggle('on', playing.on);
+  $('stop').setAttribute('aria-label', playing.on ? 'থামাও' : 'আবার চালাও');
+}
+
+let frame = null; // the YouTube player, when there is one
+const command = func => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube.com');
+
+function load(song) {
+  frame = null;
+  const embed = embedFor(song.link);
+  if (!embed) return $('player').replaceChildren();
+  const node = document.createElement('iframe');
+  node.title = `${song.title}, প্লেয়ার`;
+  node.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  if (embed.kind === 'youtube') {
+    const options = new URLSearchParams({ autoplay: 1, playsinline: 1, rel: 0, enablejsapi: 1, origin: location.origin });
+    node.src = `https://www.youtube.com/embed/${embed.id}?${options}`;
+    node.addEventListener('load', () => node.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), 'https://www.youtube.com'));
+    frame = node;
+  } else {
+    node.src = `https://open.spotify.com/embed/${embed.id}`;
+    node.className = 'spotify';
+  }
+  $('player').replaceChildren(node);
+}
+
+function setOn(on) {
+  if (!playing || playing.on === on) return;
+  playing.on = on;
+  if (on) playing.deck.spin(45); else playing.deck.coast();
+  button();
+}
+
+// The record follows the real player: it stops when the song is paused, and the needle moves in as it plays.
+addEventListener('message', e => {
+  if (!frame || !playing || e.source !== frame.contentWindow || e.origin !== 'https://www.youtube.com') return;
+  let info;
+  try { ({ info } = JSON.parse(e.data)); } catch (_) { return; }
+  if (!info || typeof info !== 'object') return;
+  if (info.duration) playing.length = info.duration;
+  if (info.playerState === 1) setOn(true);
+  if (info.playerState === 2) setOn(false);
+  if (info.playerState === 0) { setOn(false); arm(REST); return; }
+  if (playing.on && playing.length && info.currentTime >= 0) arm(FIRST + (LAST - FIRST) * Math.min(1, info.currentTime / playing.length), true);
+});
+
+$('stop').addEventListener('click', () => {
+  const on = !playing.on;
+  command(on ? 'playVideo' : 'pauseVideo');
+  setOn(on);
+  if (on) arm(FIRST);
+});
+
+$('keep').addEventListener('click', async () => {
+  const { song } = playing;
+  await tell('PATCH', `/api/songs?id=${song.id}`, { kept: !song.kept });
+  song.kept = !song.kept;
+  if (playing?.song === song) unfold(song);
+  draw();
+});
+
+$('toss').addEventListener('click', async e => {
+  if (!e.target.dataset.sure) {
+    e.target.dataset.sure = '1';
+    e.target.textContent = 'সত্যি ফেলে দেবে? আর ফেরত পাবে না';
+    return;
+  }
+  const { song, record } = playing;
+  if (busy) return;
+  await tell('DELETE', `/api/songs?id=${song.id}`);
+  songs = songs.filter(s => s !== song);
+  playing.deck.coast();
+  playing = null;
+  frame = null;
+  $('player').replaceChildren();
+  $('stop').disabled = true;
+  $('stop').classList.remove('on');
+  $('letter').hidden = true;
+  $('hint').hidden = false;
+  arm(REST);
+  draw();
+  toast('ফেলে দেওয়া হয়েছে।');
+  await go(record, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(60%) rotate(25deg)', opacity: 0 }], 420, 'ease-in');
+  record.remove();
+});
+
+document.fonts.ready.then(open);
