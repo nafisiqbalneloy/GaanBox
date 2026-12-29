@@ -1,6 +1,6 @@
 import { makeRecord, makeSleeve, print, turntable, make, go, wait, ask, day, calm, mine } from './record.mjs';
 import { embedFor } from './links.mjs';
-import { drawStory } from './story.mjs';
+import { drawInvite, drawSong } from './story.mjs';
 import { songs as samples } from './example.mjs';
 
 const { box } = document.body.dataset;
@@ -42,7 +42,7 @@ async function open() {
   if (example) {
     songs = samples;
     document.title = 'An example গানবাক্স';
-    $('share').hidden = $('close').hidden = $('end').hidden = true;
+    $('share').hidden = $('tell').hidden = $('close').hidden = $('end').hidden = true;
     $('own').hidden = false;
     $('room').hidden = false;
     return draw();
@@ -82,21 +82,26 @@ let picture = null; // the story picture as a file, once drawn
 const copy = () => navigator.clipboard.writeText(link);
 const canSend = () => { try { return !!picture && navigator.canShare({ files: [picture] }); } catch (_) { return false; } };
 
-$('share').addEventListener('click', async () => {
+async function sharePicture(drawing, name) {
+  picture = null;
+  $('picture').removeAttribute('src');
   $('sharing-note').textContent = '';
+  $('step-picture').textContent = 'Drawing the picture…';
+  $('send-picture').disabled = true;
   $('sharing').showModal();
-  if (picture) return;
   try {
-    const canvas = await drawStory({ who: document.body.dataset.who, address });
-    $('picture').src = canvas.toDataURL('image/jpeg', .92);
+    const canvas = await drawing;
     const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .92));
-    picture = new File([blob], `gaanbaksho-${box}.jpg`, { type: 'image/jpeg' });
+    picture = new File([blob], `${name}.jpg`, { type: 'image/jpeg' });
+    $('picture').src = canvas.toDataURL('image/jpeg', .92);
     const sends = canSend();
     $('send-picture').textContent = sends ? 'Share picture' : 'Save picture';
     $('step-picture').textContent = sends ? 'Share the picture and choose Instagram, then Story.' : 'Save the picture, then add it to your story from your phone.';
     $('send-picture').disabled = false;
   } catch (_) { $('sharing-note').textContent = 'The picture didn’t load. Close this and try again.'; }
-});
+}
+$('share').addEventListener('click', () => sharePicture(drawInvite({ who: document.body.dataset.who, address }), `gaanbaksho-${box}`));
+$('tell').addEventListener('click', () => sharePicture(drawSong({ song: playing.song, address }), 'gaanbaksho-song'));
 $('send-picture').addEventListener('click', async () => {
   const copied = copy().then(() => true, () => false); // first, while the tap still counts
   if (canSend()) {
