@@ -1,4 +1,4 @@
-import { isValidUrl, getEmbedUrl, filterAndSort, normalizeSong, parseTags, el } from './helpers.js';
+import { isValidUrl, getEmbedUrl, filterAndSort, normalizeSong, parseTags, coverArt, el } from './helpers.js';
 import { showToast } from './toast.js';
 import {
   normalizePlaylists, createPlaylist, deletePlaylist, toggleSongInPlaylist,
@@ -175,7 +175,7 @@ export function initCollection({ onShare }) {
       el('button', { class: 'link-btn danger', type: 'button', text: 'Delete', onclick: () => removeSong(song.id) })
     );
 
-    const card = el('div', { class: 'song' }, head, meta, el('p', { class: 'story', text: song.story }), actions);
+    const card = el('div', { class: 'song' }, el('div', { class: 'song-top' }, coverArt(song), el('div', { class: 'song-main' }, head, meta)), el('p', { class: 'story', text: song.story }), actions);
 
     if (embed && isOpen) {
       card.appendChild(el('iframe', {

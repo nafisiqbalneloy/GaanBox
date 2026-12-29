@@ -35,6 +35,13 @@ export function getEmbedUrl(link) {
   return null;
 }
 
+/** Thumbnail for a YouTube link, or null (other services have no predictable image address). */
+export function getCoverUrl(link) {
+  const embed = getEmbedUrl(link);
+  const m = embed && embed.match(/youtube\.com\/embed\/([\w-]{11})$/);
+  return m ? `https://i.ytimg.com/vi/${m[1]}/mqdefault.jpg` : null;
+}
+
 export const MAX_TAGS = 5;
 export const MAX_TAG_LENGTH = 24;
 
@@ -88,6 +95,14 @@ export function normalizeSong(raw, index = 0) {
     favorite: Boolean(raw.favorite),
     createdAt: Number(raw.createdAt) || Date.now() - (1000 - index),
   };
+}
+
+/** Record-shaped tile with the YouTube thumbnail on top when there is one. */
+export function coverArt(song) {
+  const box = el('div', { class: 'cover', 'aria-hidden': 'true' });
+  const src = getCoverUrl(song.link);
+  if (src) box.appendChild(el('img', { src, alt: '', loading: 'lazy', onerror: e => e.target.remove() }));
+  return box;
 }
 
 /** Writers can delete their own comments; an account that owns the song can delete any. */

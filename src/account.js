@@ -20,7 +20,7 @@ export function initAccount({ onChange } = {}) {
     if (!bar) return;
     if (user) {
       bar.replaceChildren(
-        el('span', { class: 'account-name', text: `👤 ${user.username}` }),
+        el('a', { class: 'account-name', href: `#u/${user.username}`, title: 'My profile', text: `👤 ${user.username}` }),
         el('button', { type: 'button', class: 'secondary small', text: 'Log out', onclick: logout }),
       );
     } else {

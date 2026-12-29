@@ -124,3 +124,10 @@ test('commentsLabel shows a count only once it is known', () => {
   assert.equal(commentsLabel(0), '💬 Comments (0)');
   assert.equal(commentsLabel(3), '💬 Comments (3)');
 });
+
+test('cover images come from YouTube links only', async () => {
+  const { getCoverUrl } = await import('../src/helpers.js');
+  assert.equal(getCoverUrl('https://youtu.be/dQw4w9WgXcQ'), 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg');
+  assert.equal(getCoverUrl('https://open.spotify.com/track/abc123'), null);
+  assert.equal(getCoverUrl('not a link'), null);
+});

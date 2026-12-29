@@ -21,6 +21,7 @@ The songs shown are made-up sample data.
 - **Play in the page**: YouTube and Spotify links get an embedded player
 - **Edit and delete** any entry
 - **Playlists**: group songs from your collection into named playlists (up to 20), add or remove a song with the 📋 menu on its card, and filter the list by playlist
+- **Covers and profiles**: YouTube songs show their thumbnail, and every account has a shareable profile page (`#u/username`)
 - **Favourites**: mark songs with ♥ and filter to show only those
 - **Search** across songs, artists, stories, moods and tags (type `#tag`, or click a tag, to filter by tag), and **sort** by newest, oldest, song or artist
 - **Export / import** your collection as a JSON file (backup or move to another browser)
@@ -59,7 +60,7 @@ Covers validation, sharing/deleting, likes, search and pagination, reporting, ra
 
 | Method & path | Purpose |
 |---|---|
-| `GET /api/songs?q=&sort=newest\|popular&page=&pageSize=` | List shared songs (`q=#rock` searches tags only; send `X-Client-Id` to get `likedByMe`) |
+| `GET /api/songs?q=&sort=newest\|popular&page=&pageSize=&user=` | List shared songs (`q=#rock` searches tags only; send `X-Client-Id` to get `likedByMe`) |
 | `POST /api/songs` | Share a song (optional `tags`: up to 5, 24 characters each, lowercased). Returns the song and a private `editToken` |
 | `DELETE /api/songs/:id` | Remove a song, requires the `X-Edit-Token` header |
 | `POST /api/songs/:id/like` | Toggle your like (requires `X-Client-Id`) |

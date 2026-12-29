@@ -10,7 +10,18 @@ GaanBox has no npm dependencies, so all it needs is Node 22 or newer.
 | `DATA_FILE` | `data/gaanbox.db` | SQLite database file |
 | `SESSION_SECRET` | random per start | Signs login cookies. Set a long random value in production, otherwise everyone is logged out on each restart |
 | `PUBLIC_URL` | from the request | Public address used in social-share tags, e.g. `https://gaanbox.example.com` |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | unset | Use a hosted Turso database instead of the local file (set both) |
 | `TRUST_PROXY` | off | Set to `1` only behind a reverse proxy, so rate limits apply per visitor (see below) |
+
+## Free hosting: Render + Turso
+
+Render's free web service loses local files whenever it restarts or sleeps, so the data lives in a free [Turso](https://turso.tech) database instead.
+
+1. In Turso, create a database and copy its URL (`libsql://…`) and an access token.
+2. In Render choose **New > Blueprint** and pick this repository (it reads `render.yaml`).
+3. When asked, paste `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
+
+A free service sleeps after 15 minutes without visitors, so the first visit after that takes about a minute.
 
 ## Run directly
 

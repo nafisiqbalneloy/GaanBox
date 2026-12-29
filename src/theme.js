@@ -16,7 +16,7 @@ export function initTheme() {
     btn.setAttribute('aria-label', 'Switch to ' + next + ' theme');
     btn.title = 'Switch to ' + next + ' theme';
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f4f7fc' : '#0b1220');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#faf6f0' : '#15111f');
   }
 
   btn.addEventListener('click', function () {

@@ -1,4 +1,4 @@
-import { getEmbedUrl, el, parseTags } from './helpers.js';
+import { getEmbedUrl, el, parseTags, coverArt } from './helpers.js';
 import { showToast } from './toast.js';
 import { initComments } from './comments.js';
 import { createFeed } from './feed.js';
@@ -23,13 +23,20 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     store.set(CLIENT_KEY, clientId);
   }
 
-  const feed = createFeed(page => {
+  // Set while looking at one account's shared songs (address: #u/<username>).
+  const profileFromHash = () => (location.hash.match(/^#u\/([a-z0-9_]{3,24})$/i) || [])[1] || '';
+  let profile = profileFromHash();
+
+  const feed = createFeed(async page => {
     const params = new URLSearchParams({
-      q: $('c-search').value, sort: $('c-sort').value, page: String(page), pageSize: String(PAGE_SIZE),
+      q: $('c-search').value, sort: $('c-sort').value, page: String(page), pageSize: String(PAGE_SIZE), user: profile,
     });
-    return api(`/api/songs?${params}`);
+    const data = await api(`/api/songs?${params}`);
+    hearts = data.hearts || 0;
+    return data;
   });
   const expanded = new Set();
+  let hearts = 0;
 
   async function api(path, options = {}) {
     const res = await fetch(path, {
@@ -40,6 +47,8 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
     return data;
   }
+
+  let sotd = null;
 
   const comments = initComments({
     api, getUser,
@@ -66,13 +75,28 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
 
   async function reload() {
     feed.reset();
+    renderProfile();
+    sotd = null;
+    $('c-sotd').hidden = true;
     $('c-more').hidden = true;
     comments.reset();
-    loadSongOfTheDay();
+    if (!profile) loadSongOfTheDay();
     await loadPage();
   }
 
-  let sotd = null;
+  function renderProfile() {
+    $('c-profile').hidden = !profile;
+    $('c-hint').hidden = Boolean(profile);
+    if (!profile) return;
+    $('c-profile-name').textContent = `@${profile}`;
+    $('c-profile-avatar').textContent = profile[0].toUpperCase();
+    $('c-profile-stats').textContent = '';
+  }
+
+  function openProfile(name) {
+    location.hash = name ? `u/${name}` : '';
+  }
+
   function renderSongOfTheDay() {
     if (!sotd) return;
     $('c-sotd-body').replaceChildren(card(sotd));
@@ -127,9 +151,10 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     list.replaceChildren();
     list.removeAttribute('aria-busy');
     renderSongOfTheDay();
+    if (profile) $('c-profile-stats').textContent = `${feed.total} song${feed.total === 1 ? '' : 's'} · ♥ ${hearts}`;
     $('c-status').textContent = feed.total ? `${feed.total} shared song${feed.total === 1 ? '' : 's'}` : '';
     if (!feed.items.length) {
-      list.appendChild(el('p', { class: 'empty', text: 'Nothing here yet. Be the first to share a song 🎧' }));
+      list.appendChild(el('p', { class: 'empty', text: profile ? 'No shared songs here yet.' : 'Nothing here yet. Be the first to share a song 🎧' }));
     }
     feed.items.forEach(song => list.appendChild(card(song)));
     $('c-more').hidden = feed.items.length >= feed.total;
@@ -154,7 +179,9 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
       class: 'badge tag', type: 'button', text: `#${tag}`, title: `Show shared songs tagged ${tag}`,
       onclick: () => { $('c-search').value = `#${tag}`; reload(); },
     })));
-    meta.appendChild(el('span', { text: `shared by ${song.author}` }));
+    meta.appendChild(song.profile
+      ? el('button', { class: 'link-btn author', type: 'button', text: `@${song.profile}`, onclick: () => openProfile(song.profile) })
+      : el('span', { text: `shared by ${song.author}` }));
     meta.appendChild(el('span', { class: 'date', text: new Date(song.createdAt).toLocaleDateString() }));
 
     const actions = el('div', { class: 'actions' },
@@ -170,8 +197,9 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     );
 
     const node = el('div', { class: 'song' },
-      el('div', { class: 'song-head' }, el('h3', { text: `${song.name} — ${song.artist}` }), likeBtn),
-      meta, el('p', { class: 'story', text: song.story }), actions);
+      el('div', { class: 'song-top' }, coverArt(song), el('div', { class: 'song-main' },
+        el('div', { class: 'song-head' }, el('h3', { text: `${song.name} — ${song.artist}` }), likeBtn), meta)),
+      el('p', { class: 'story', text: song.story }), actions);
 
     if (embed && open) {
       node.appendChild(el('iframe', {
@@ -188,7 +216,7 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
   async function like(song) {
     try {
       const updated = await api(`/api/songs/${song.id}/like`, { method: 'POST' });
-      Object.assign(song, updated);
+      [song, sotd, ...feed.items].forEach(s => { if (s && s.id === updated.id) Object.assign(s, updated); });
       render();
     } catch (err) { showToast(err.message); }
   }
@@ -208,7 +236,8 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
       await api(`/api/songs/${song.id}`, { method: 'DELETE', headers: tokens[song.id] ? { 'X-Edit-Token': tokens[song.id] } : {} });
       delete tokens[song.id];
       store.set(TOKENS_KEY, tokens);
-      feed.remove(song.id);
+      if (sotd && sotd.id === song.id) { sotd = null; $('c-sotd').hidden = true; }
+      if (feed.items.some(s => s.id === song.id)) feed.remove(song.id);
       render();
       showToast('Removed from the community.');
     } catch (err) { showToast(err.message); }
@@ -263,6 +292,20 @@ export function initCommunity({ onSavedToMine, getUser = () => null } = {}) {
     showTab(target);
     $(`tab-btn-${target}`).focus();
   });
+  $('c-profile-back').addEventListener('click', () => openProfile(''));
+  $('c-profile-share').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(location.href); showToast('Profile link copied 🔗'); }
+    catch (_) { showToast('Copy the address from your browser bar.'); }
+  });
+  window.addEventListener('hashchange', () => {
+    const next = profileFromHash();
+    if (next === profile && location.hash) return;
+    if (!next && location.hash) return; // some other anchor, such as the skip link
+    profile = next;
+    $('c-search').value = '';
+    if ($('tab-community').hidden) showTab('community'); else reload();
+  });
+  if (profile) queueMicrotask(() => showTab('community'));
   $('c-sort').addEventListener('change', reload);
   $('c-more').addEventListener('click', loadPage);
   let timer;

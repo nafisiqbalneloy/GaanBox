@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="description" content="GaanBox: share your favourite songs along with the story behind them."/>
-  <meta name="theme-color" content="#0b1220" />
+  <meta name="theme-color" content="#15111f" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
@@ -46,6 +46,7 @@
     </nav>
 
     <section id="tab-mine" role="tabpanel" aria-labelledby="tab-btn-mine">
+    <div class="mine-grid">
     <form class="song-form" id="song-form" novalidate>
       <h2 id="form-title">Add a song</h2>
       <input type="text" id="song-name" aria-label="Song name" placeholder="Song Name" maxlength="100" required />
@@ -70,6 +71,7 @@
       </div>
     </form>
 
+    <div class="mine-list">
     <div class="toolbar">
       <input type="search" id="search" placeholder="🔍 Search songs, artists, stories or #tags" aria-label="Search" />
       <select id="sort" aria-label="Sort">
@@ -91,10 +93,18 @@
       <button type="button" id="export-btn" class="secondary small">⬇ Export</button>
       <label class="secondary small file-label">⬆ Import<input type="file" id="import-file" accept="application/json" hidden /></label>
     </div>
+    </div>
+    </div>
     </section>
 
     <section id="tab-community" role="tabpanel" aria-labelledby="tab-btn-community" hidden>
-      <p class="hint">Songs shared by everyone using this GaanBox. Share one from your collection with the “Share” button.</p>
+      <div class="profile" id="c-profile" hidden>
+        <div class="avatar" id="c-profile-avatar" aria-hidden="true"></div>
+        <div class="profile-info"><h2 id="c-profile-name"></h2><p id="c-profile-stats"></p></div>
+        <button type="button" class="secondary small" id="c-profile-share">Copy link</button>
+        <button type="button" class="secondary small" id="c-profile-back">All songs</button>
+      </div>
+      <p class="hint" id="c-hint">Songs shared by everyone using this GaanBox. Share one from your collection with the “Share” button.</p>
       <section id="c-sotd" class="sotd" aria-labelledby="sotd-title" hidden>
         <h2 id="sotd-title">🎵 Song of the day</h2>
         <div id="c-sotd-body"></div>
