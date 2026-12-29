@@ -1,5 +1,6 @@
 import { makeRecord, makeSleeve, print, turntable, make, go, wait, ask, day, calm, mine } from './record.mjs';
 import { embedFor } from './links.mjs';
+import { drawStory } from './story.mjs';
 import { songs as samples } from './example.mjs';
 
 const { box } = document.body.dataset;
@@ -74,14 +75,48 @@ $('key-form').addEventListener('submit', async e => {
 });
 $('close').addEventListener('click', async () => { await tell('DELETE', `/api/key?box=${box}`); location.reload(); });
 
+/* ---------- share ---------- */
+
+const link = `${location.origin}/${box}`;
+let picture = null; // the story picture as a file, once drawn
+const copy = () => navigator.clipboard.writeText(link);
+const canSend = () => { try { return !!picture && navigator.canShare({ files: [picture] }); } catch (_) { return false; } };
+
 $('share').addEventListener('click', async () => {
-  const url = `${location.origin}/${box}`;
-  try { await navigator.clipboard.writeText(url);
-    $('share-word').textContent = 'Copied';
-    setTimeout(() => { $('share-word').textContent = 'Copy link'; }, 2200);
-    toast('Link copied. Send it to someone.');
-  } catch (_) { toast(url); }
+  $('sharing-note').textContent = '';
+  $('sharing').showModal();
+  if (picture) return;
+  try {
+    const canvas = await drawStory({ who: document.body.dataset.who, address });
+    $('picture').src = canvas.toDataURL('image/jpeg', .92);
+    const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .92));
+    picture = new File([blob], `gaanbaksho-${box}.jpg`, { type: 'image/jpeg' });
+    const sends = canSend();
+    $('send-picture').textContent = sends ? 'Share picture' : 'Save picture';
+    $('step-picture').textContent = sends ? 'Share the picture and choose Instagram, then Story.' : 'Save the picture, then add it to your story from your phone.';
+    $('send-picture').disabled = false;
+  } catch (_) { $('sharing-note').textContent = 'The picture didn’t load. Close this and try again.'; }
 });
+$('send-picture').addEventListener('click', async () => {
+  const copied = copy().then(() => true, () => false); // first, while the tap still counts
+  if (canSend()) {
+    try { await navigator.share({ files: [picture] }); } catch (err) {
+      if (err.name !== 'AbortError') $('sharing-note').textContent = 'That didn’t open. Hold the picture to save it instead.';
+      return;
+    }
+  } else {
+    const a = make('a');
+    a.href = $('picture').src;
+    a.download = picture.name;
+    a.click();
+  }
+  $('sharing-note').textContent = await copied ? 'Your link is copied, ready to paste.' : `Your link: ${address}`;
+});
+$('copy').addEventListener('click', async () => {
+  try { await copy(); $('sharing-note').textContent = 'Link copied.'; } catch (_) { $('sharing-note').textContent = link; }
+});
+$('sharing-close').addEventListener('click', () => $('sharing').close());
+$('sharing').addEventListener('click', e => { if (e.target === $('sharing')) $('sharing').close(); });
 
 /* ---------- crate ---------- */
 
@@ -132,7 +167,7 @@ function draw() {
   $('count').textContent = songs.length ? `${songs.length} song${songs.length === 1 ? '' : 's'}, ${unheard ? `${unheard} not played yet` : 'all played'}` : '';
   if (example) $('count').textContent = 'An example box. The songs are real, the stories are made up.';
   $('nothing').hidden = shown.length > 0;
-  $('nothing').textContent = !songs.length ? 'Nothing in here yet. Copy your link, send it around, and songs will start to land.'
+  $('nothing').textContent = !songs.length ? 'Nothing in here yet. Share your link, and songs will start to land.'
     : show === 'new' ? "You’ve played them all." : "You haven’t kept any yet.";
   if (!songs.length) $('nothing').append(make('b', '', address));
   $('dig-tools').hidden = !shown.length;

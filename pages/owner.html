@@ -30,7 +30,7 @@
     <header class="top">
       <h1 class="mark" lang="bn">গানবাক্স</h1>
       <p id="count"></p>
-      <button class="ticket" id="share"><span id="share-word">Copy link</span></button>
+      <button class="ticket" id="share"><span>Share</span></button>
       <button class="tag" id="close">Lock</button>
       <a class="ticket" id="own" href="/" hidden><span>Make your own box</span></a>
     </header>
@@ -84,7 +84,7 @@
           <span class="kept-stamp" id="stamp" hidden>Kept</span>
         </div>
         <div class="letter-tools">
-          <button id="keep"></button>
+          <button class="line-btn" id="keep"></button>
           <a id="l-link" target="_blank" rel="noopener"></a>
           <button class="text-btn" id="toss">Throw away</button>
         </div>
@@ -93,6 +93,24 @@
     </main>
     <footer class="end" id="end"><button class="text-btn" id="remove">Delete this box</button></footer>
   </div>
+  <dialog class="sharing" id="sharing" aria-labelledby="sharing-title">
+    <div class="chit">
+      <img id="picture" alt="Your story picture: a record and the address of your box" width="1080" height="1920">
+      <div class="sharing-words">
+        <h2 id="sharing-title">Put it on your story</h2>
+        <ol>
+          <li id="step-picture"></li>
+          <li>Add the Link sticker and paste your link. Set it over the address.</li>
+        </ol>
+        <div class="sharing-tools">
+          <button class="btn play" id="send-picture" disabled>Share picture</button>
+          <button class="line-btn" id="copy">Copy link</button>
+        </div>
+        <p id="sharing-note" role="status"></p>
+        <button class="text-btn" id="sharing-close">Close</button>
+      </div>
+    </div>
+  </dialog>
   <p class="toast" id="toast" role="status"></p>
 </body>
 </html>
