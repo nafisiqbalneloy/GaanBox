@@ -5,6 +5,7 @@ const song = i => ({ title: `Check ${i}`, artist: 'x', link: '', story: 'গল�
 const secret = crypto.randomUUID();
 log('locked', (await call('GET', '/api/songs')).s);
 log('set before', await call('GET', '/api/key'));
+log('before', 'x');
 log('one', await call('POST', '/api/songs', song(0)));
 log('five at once', (await Promise.all([1, 2, 3, 4, 5].map(i => call('POST', '/api/songs', song(i))))).map(r => [r.s, r.ms]));
 log('claim', await call('POST', '/api/key', { password: secret, first: true }));
