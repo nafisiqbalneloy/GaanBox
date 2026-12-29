@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My গানবাক্স</title>
+  <title>__WHO__’s গানবাক্স</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#113d36">
   <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
@@ -12,13 +12,13 @@
   <link rel="stylesheet" href="/owner.css">
   <script type="module" src="/js/owner.mjs"></script>
 </head>
-<body>
+<body data-box="__NAME__" data-who="__WHO__">
   <main class="lock" id="lock" hidden>
     <form id="key-form" class="locked-box">
       <div class="box-inside"></div>
       <div class="box-front"><span lang="bn">গানবাক্স</span></div>
       <div class="key">
-        <label for="key" id="key-word">Key</label>
+        <label for="key">Key</label>
         <input id="key" type="password" autocomplete="current-password">
         <button class="btn">Open</button>
       </div>
@@ -87,6 +87,7 @@
       </article>
       <p class="hint" id="hint">Pick a record. The story it came with opens here.</p>
     </main>
+    <footer class="end"><button class="text-btn" id="remove">Delete this box</button></footer>
   </div>
   <p class="toast" id="toast" role="status"></p>
 </body>

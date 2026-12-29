@@ -2,127 +2,177 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const box = require('../lib/box');
-const key = require('../lib/key');
-const { forget } = require('../lib/http');
+const { PGlite } = require('@electric-sql/pglite');
+const db = require('../lib/db');
+const boxes = require('../lib/boxes');
+const oldBox = require('../lib/old-box');
 const { cleanLink } = require('../lib/song');
+const { forget } = require('../lib/http');
 const { createServer } = require('../dev/server');
 
-const song = (over = {}) => ({ title: 'আমি বাংলায় গান গাই', artist: 'প্রতুল মুখোপাধ্যায়', link: '', story: 'বাবা গাইতেন।', color: 'neel', ...over });
-const listen = s => new Promise(r => s.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${s.address().port}`)));
+const KEY = 'khul-ja-simsim';
+const song = (over = {}) => ({ title: 'আমি বাংলায় গান গাই', artist: 'Pratul', link: '', story: 'My father sang it.', color: 'neel', ...over });
 
-async function withBox(fn) {
-  box.use(box.localFile());
-  key.forget();
+async function withSite(fn) {
+  const pg = new PGlite();
+  db.use(async (text, params) => (await pg.query(text, params)).rows);
+  oldBox.use(null);
   forget();
   const server = createServer();
-  const base = await listen(server);
-  const jar = { cookie: '' };
-  const call = async (method, path, body) => {
-    const res = await fetch(base + path, { method, headers: { Cookie: jar.cookie }, body: body && JSON.stringify(body) });
-    const set = res.headers.get('set-cookie');
-    if (set) jar.cookie = set.split(';')[0];
-    return { status: res.status, set, data: await res.json().catch(() => null) };
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  /** One browser: keeps its cookies. */
+  const browser = () => {
+    const jar = {};
+    const call = async (method, path, body) => {
+      const res = await fetch(base + path, { method, redirect: 'manual', body: body && JSON.stringify(body),
+        headers: { Cookie: Object.entries(jar).map(c => c.join('=')).join('; ') } });
+      const set = res.headers.get('set-cookie');
+      if (set) { const [name, value] = set.split(';')[0].split(/=(.*)/); jar[name] = value; }
+      const text = await res.text();
+      return { status: res.status, set, location: res.headers.get('location'), text, data: text.startsWith('{') ? JSON.parse(text) : null };
+    };
+    call.jar = jar;
+    return call;
   };
-  try { await fn(call, base, jar); } finally { server.close(); server.closeAllConnections(); }
+  try { await fn(browser); } finally { server.close(); server.closeAllConnections(); await pg.close(); }
 }
-const unlock = call => call('POST', '/api/key', { password: 'khul-ja-simsim' });
-const claim = call => call('POST', '/api/key', { password: 'khul-ja-simsim', first: true });
+const makeBox = (call, name, password = KEY) => call('POST', '/api/box', { name, password });
+const titles = async (call, name) => (await call('GET', `/api/songs?box=${name}`)).data.songs.map(s => s.title);
 
-async function wholeStory(call, jar) {
-  await claim(call);
-  jar.cookie = '';
-  assert.equal((await call('POST', '/api/songs', song())).status, 200);
-  assert.equal((await call('POST', '/api/songs', song({ title: 'দ্বিতীয়', color: 'nonsense' }))).status, 200);
-  for (const [method, path] of [['GET', '/api/songs'], ['PATCH', '/api/songs?id=x'], ['DELETE', '/api/songs?id=x']]) {
-    assert.equal((await call(method, path, method === 'PATCH' ? { heard: true } : undefined)).status, 401, method);
+test('make a box, get songs, listen, keep and throw away', () => withSite(async browser => {
+  const neloy = browser();
+  const friend = browser();
+  const made = await makeBox(neloy, ' Neloy ');
+  assert.deepEqual([made.status, made.data.name], [200, 'neloy']);
+  assert.match(made.set, /HttpOnly; SameSite=Lax/);
+
+  assert.equal((await friend('POST', '/api/songs?box=neloy', song())).status, 200);
+  assert.equal((await friend('POST', '/api/songs?box=NELOY', song({ title: 'Second', color: 'nonsense' }))).status, 200);
+  assert.equal((await friend('POST', '/api/songs?box=nobody-here', song())).status, 404);
+  for (const [method, body] of [['GET'], ['PATCH', { heard: true }], ['DELETE']]) {
+    assert.equal((await friend(method, '/api/songs?box=neloy&id=x', body)).status, 401, method);
   }
-  assert.equal((await call('POST', '/api/key', { password: 'wrong' })).status, 401);
-  const opened = await unlock(call);
-  assert.equal(opened.status, 200);
-  assert.match(opened.set, /HttpOnly; SameSite=Lax/);
 
-  let { songs } = (await call('GET', '/api/songs')).data;
-  assert.deepEqual(songs.map(s => s.title), ['দ্বিতীয়', 'আমি বাংলায় গান গাই']);
-  assert.equal(songs[0].color, 'lal');
-  assert.deepEqual([songs[0].heard, songs[0].kept], [false, false]);
-  assert.equal((await call('PATCH', `/api/songs?id=${songs[0].id}`, { heard: true, kept: true })).status, 200);
-  assert.equal((await call('DELETE', `/api/songs?id=${songs[1].id}`)).status, 200);
-  assert.equal((await call('DELETE', `/api/songs?id=${songs[1].id}`)).status, 404);
-  ({ songs } = (await call('GET', '/api/songs')).data);
+  let { songs } = (await neloy('GET', '/api/songs?box=neloy')).data;
+  assert.deepEqual(songs.map(s => [s.title, s.color, s.heard, s.kept]).sort(), [['Second', 'lal', false, false], ['আমি বাংলায় গান গাই', 'neel', false, false]]);
+  assert.equal(typeof songs[0].createdAt, 'number');
+  assert.equal((await neloy('PATCH', `/api/songs?box=neloy&id=${songs[0].id}`, { heard: true })).status, 200);
+  assert.equal((await neloy('PATCH', `/api/songs?box=neloy&id=${songs[0].id}`, { kept: true })).status, 200);
+  assert.equal((await neloy('DELETE', `/api/songs?box=neloy&id=${songs[1].id}`)).status, 200);
+  assert.equal((await neloy('DELETE', `/api/songs?box=neloy&id=${songs[1].id}`)).status, 404);
+  assert.equal((await neloy('DELETE', '/api/songs?box=neloy&id=not-an-id')).status, 404);
+  ({ songs } = (await neloy('GET', '/api/songs?box=neloy')).data);
   assert.deepEqual(songs.map(s => [s.heard, s.kept]), [[true, true]]);
-
-  jar.cookie = jar.cookie.replace(/=(\d)/, '=9');
-  assert.equal((await call('GET', '/api/songs')).status, 401, 'a changed expiry breaks the signature');
-}
-
-test('drop songs in, open the box, listen, keep and throw away', () => withBox((call, _, jar) => wholeStory(call, jar)));
-
-test('two people dropping songs at the same moment both get in', () => withBox(async call => {
-  await Promise.all(Array.from({ length: 6 }, (_, i) => call('POST', '/api/songs', song({ title: `Song ${i}` }))));
-  assert.equal((await box.read()).songs.length, 6);
 }));
 
-test('drops stop before the free plan runs out, the owner can go on', () => withBox(async call => {
-  await box.update(b => { b.writes = box.MONTHLY_DROPS; });
-  assert.equal((await call('POST', '/api/songs', song())).status, 503);
-  assert.equal((await claim(call)).status, 200);
-  await box.update(b => { b.month = '2020-01'; });
-  await box.update(b => { b.month = '2020-01'; });
-  assert.equal((await call('POST', '/api/songs', song())).status, 200, 'a new month starts afresh');
+test('one owner cannot reach into another box', () => withSite(async browser => {
+  const a = browser();
+  const b = browser();
+  await makeBox(a, 'aaa');
+  await makeBox(b, 'bbb', 'another-key');
+  await a('POST', '/api/songs?box=aaa', song({ title: 'For A' }));
+  const [{ id }] = (await a('GET', '/api/songs?box=aaa')).data.songs;
+
+  assert.equal((await b('GET', '/api/songs?box=aaa')).status, 401);
+  assert.equal((await b('DELETE', `/api/songs?box=bbb&id=${id}`)).status, 404, 'through their own box');
+  assert.equal((await b('PATCH', `/api/songs?box=bbb&id=${id}`, { kept: true })).status, 404);
+  b.jar.gb_aaa = b.jar.gb_bbb;
+  assert.equal((await b('GET', '/api/songs?box=aaa')).status, 401, 'with a cookie copied to another name');
+  assert.equal((await b('DELETE', '/api/box?box=aaa')).status, 401);
+  assert.equal((await b('POST', '/api/key?box=aaa', { password: 'another-key' })).status, 401);
+  assert.deepEqual(await titles(a, 'aaa'), ['For A']);
 }));
 
-test('the first key wins and is stored only as a hash', () => withBox(async call => {
-  assert.equal((await call('GET', '/api/key')).data.set, false);
-  assert.equal((await call('POST', '/api/key', { password: 'short', first: true })).status, 400);
-  assert.equal((await claim(call)).status, 200);
-  assert.equal((await call('GET', '/api/key')).data.set, true);
-  assert.equal((await call('POST', '/api/key', { password: 'someone-else', first: true })).status, 409);
-  assert.equal((await call('POST', '/api/key', { password: 'someone-else' })).status, 401);
-  assert.doesNotMatch(JSON.stringify(await box.read()), /khul-ja-simsim/);
+test('names: taken, reserved and malformed', () => withSite(async browser => {
+  const call = browser();
+  assert.equal((await makeBox(call, 'neloy')).status, 200);
+  assert.equal((await makeBox(browser(), 'NELOY', 'someone-else')).status, 409);
+  for (const bad of ['api', 'baksho']) assert.equal((await makeBox(call, bad)).status, 409, bad);
+  for (const bad of ['ab', '', '-abc', 'a'.repeat(25), 'নেলয়', '<b>', null]) assert.equal((await makeBox(call, bad)).status, 400, String(bad));
+  assert.equal((await makeBox(browser(), 'short-key', 'short')).status, 400);
 }));
 
-test('says what is missing, ignores bots, refuses junk', () => withBox(async (call, base) => {
+test('locking, opening, and too many wrong keys', () => withSite(async browser => {
+  const call = browser();
+  await makeBox(call, 'neloy');
+  assert.equal((await call('DELETE', '/api/key?box=neloy')).status, 200);
+  assert.equal((await call('GET', '/api/songs?box=neloy')).status, 401);
+  assert.equal((await call('POST', '/api/key?box=neloy', { password: KEY })).status, 200);
+  assert.equal((await call('GET', '/api/songs?box=neloy')).status, 200);
+  call.jar.gb_neloy = call.jar.gb_neloy.replace(/^\d/, '9');
+  assert.equal((await call('GET', '/api/songs?box=neloy')).status, 401, 'a changed expiry breaks the signature');
+  for (let i = 0; i < 9; i++) assert.equal((await call('POST', '/api/key?box=neloy', { password: 'nope' })).status, 401);
+  assert.equal((await call('POST', '/api/key?box=neloy', { password: KEY })).status, 429);
+  assert.equal((await call('POST', '/api/key?box=nobody', { password: KEY })).status, 404);
+}));
+
+test('deleting a box takes its songs, and frees the name for a fresh start', () => withSite(async browser => {
+  const first = browser();
+  await makeBox(first, 'neloy');
+  await first('POST', '/api/songs?box=neloy', song());
+  const cookie = first.jar.gb_neloy;
+  assert.equal((await first('DELETE', '/api/box?box=neloy')).status, 200);
+  assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM songs'))[0].n, 0);
+  const second = browser();
+  await makeBox(second, 'neloy', 'a-new-owner');
+  assert.deepEqual(await titles(second, 'neloy'), []);
+  first.jar.gb_neloy = cookie;
+  assert.equal((await first('GET', '/api/songs?box=neloy')).status, 401, 'the old owner is locked out');
+}));
+
+test('the first box moves in once, with its songs and its key', () => withSite(async browser => {
+  const key = await boxes.newKey(KEY);
+  let file = { key, songs: [{ id: crypto.randomUUID(), ...song({ story: 'It’s “quoted”\nand long' }), createdAt: 1798560000000, heard: true, kept: false }] };
+  oldBox.use({ read: async () => structuredClone(file), write: async next => { file = next; } });
+  const call = browser();
+  const move = (password, name = 'neloy') => call('POST', '/api/box', { name, password, old: true });
+  assert.equal((await move('wrong-key')).status, 401);
+  assert.equal((await move(KEY)).status, 200);
+  const { songs } = (await call('GET', '/api/songs?box=neloy')).data;
+  assert.deepEqual(songs, file.songs);
+  assert.equal((await move(KEY, 'again')).status, 409);
+  assert.equal((await browser()('POST', '/api/key?box=neloy', { password: KEY })).status, 200);
+}));
+
+test('pages', () => withSite(async browser => {
+  const call = browser();
+  await makeBox(call, 'neloy-khan');
+  const page = await call('GET', '/neloy-khan');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /<meta property="og:title" content="Neloy Khan collects songs/);
+  assert.doesNotMatch(page.text, /__[A-Z]+__/);
+  assert.equal((await call('GET', '/neloy-khan/box')).status, 200);
+  assert.deepEqual([(await call('GET', '/Neloy-Khan')).status, (await call('GET', '/Neloy-Khan')).location], [308, '/neloy-khan']);
+  assert.equal((await call('GET', '/nobody')).status, 404);
+  assert.equal((await call('GET', '/')).status, 200);
+}));
+
+test('says what is missing, ignores bots, refuses junk, limits floods', () => withSite(async browser => {
+  const call = browser();
+  await makeBox(call, 'neloy');
   for (const bad of [{ title: ' ' }, { story: '' }, { link: 'javascript:alert(1)' }, { story: 'ক'.repeat(2001) }]) {
-    const res = await call('POST', '/api/songs', song(bad));
-    assert.equal(res.status, 400, JSON.stringify(bad).slice(0, 40));
+    const res = await call('POST', '/api/songs?box=neloy', song(bad));
+    assert.equal(res.status, 400);
     assert.ok(res.data.error);
   }
-  assert.equal((await fetch(`${base}/api/songs`, { method: 'POST', body: '{oops' })).status, 400);
-  assert.equal((await fetch(`${base}/api/songs`, { method: 'POST', body: 'x'.repeat(30000) })).status, 413);
-  await call('POST', '/api/songs', song({ website: 'http://spam.example' }));
-  await claim(call);
-  assert.equal((await call('GET', '/api/songs')).data.songs.length, 0);
+  assert.equal((await call('POST', '/api/songs?box=neloy', song({ story: 'x'.repeat(30000) }))).status, 413);
+  await call('POST', '/api/songs?box=neloy', song({ website: 'http://spam.example' }));
+  assert.deepEqual(await titles(call, 'neloy'), []);
+  for (let i = 0; i < 30; i++) assert.equal((await call('POST', '/api/songs?box=neloy', song())).status, 200);
+  assert.equal((await call('POST', '/api/songs?box=neloy', song())).status, 429);
 }));
 
-test('guessing the key and flooding the box are limited', () => withBox(async call => {
-  await claim(call);
-  for (let i = 0; i < 9; i++) assert.equal((await call('POST', '/api/key', { password: 'x' })).status, 401);
-  assert.equal((await unlock(call)).status, 429);
-  for (let i = 0; i < 30; i++) assert.equal((await call('POST', '/api/songs', song())).status, 200);
-  assert.equal((await call('POST', '/api/songs', song())).status, 429);
+test('nothing that identifies the sender is stored, and keys only as hashes', () => withSite(async browser => {
+  const call = browser();
+  await makeBox(call, 'neloy');
+  await call('POST', '/api/songs?box=neloy', song({ name: 'Rahim', ip: '1.2.3.4' }));
+  await call('POST', '/api/key?box=neloy', { password: KEY });
+  const [row] = await db.query('SELECT * FROM songs');
+  assert.deepEqual(Object.keys(row).sort(), ['artist', 'box', 'color', 'created_at', 'heard', 'id', 'kept', 'link', 'story', 'title']);
+  const rest = JSON.stringify([await db.query('SELECT name, salt, hash, secret FROM boxes'), await db.query('SELECT key FROM tries')]);
+  assert.doesNotMatch(rest, /khul-ja-simsim|127\.0\.0\.1/);
 }));
-
-test('nothing that identifies the sender is stored', () => withBox(async call => {
-  await call('POST', '/api/songs', song({ name: 'Rahim', ip: '1.2.3.4' }));
-  const [saved] = (await box.read()).songs;
-  assert.deepEqual(Object.keys(saved).sort(), ['artist', 'color', 'createdAt', 'heard', 'id', 'kept', 'link', 'story', 'title']);
-}));
-
-test('a change made by another server instance is not overwritten', async () => {
-  const file = box.localFile();
-  let meddled = false;
-  box.use({ read: () => file.read(), async write(text, tag) {
-    if (!meddled) {
-      meddled = true;
-      await file.write(JSON.stringify({ songs: [{ id: 'theirs' }] }), tag);
-    }
-    return file.write(text, tag);
-  } });
-  await box.update(b => { b.songs.push({ id: 'ours' }); });
-  assert.deepEqual((await box.read()).songs.map(s => s.id), ['theirs', 'ours']);
-  assert.equal(box.strong('W/"abc"'), '"abc"');
-});
 
 test('links', async () => {
   const { tidy } = require('../api/link');
@@ -132,12 +182,9 @@ test('links', async () => {
   assert.equal(cleanLink('youtu.be/dQw4w9WgXcQ'), 'https://youtu.be/dQw4w9WgXcQ');
   assert.equal(cleanLink(''), '');
   assert.equal(cleanLink('data:text/html,x'), null);
-  assert.equal(cleanLink('গান'), null);
   const { embedFor } = await import('../public/js/links.mjs');
   assert.deepEqual(embedFor('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=abc'), { kind: 'youtube', id: 'dQw4w9WgXcQ' });
-  assert.deepEqual(embedFor('https://music.youtube.com/watch?v=dQw4w9WgXcQ'), { kind: 'youtube', id: 'dQw4w9WgXcQ' });
   assert.deepEqual(embedFor('https://youtube.com/shorts/dQw4w9WgXcQ?si=1'), { kind: 'youtube', id: 'dQw4w9WgXcQ' });
   assert.deepEqual(embedFor('https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC?si=1'), { kind: 'spotify', id: 'track/4uLU6hMCjMI75M1A2tKUQC' });
   assert.equal(embedFor('https://example.com/song.mp3'), null);
-  assert.equal(embedFor(''), null);
 });

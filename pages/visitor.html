@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>__WHO__ collects songs</title>
+  <meta name="description" content="Leave a song and the story behind it. No name needed.">
+  <meta name="theme-color" content="#e2a62e">
+  <meta property="og:title" content="__WHO__ collects songs. Leave one of yours.">
+  <meta property="og:description" content="A song, and the story behind it. No name needed.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="__ORIGIN__/__NAME__">
+  <meta property="og:image" content="__ORIGIN__/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/anek-bengali.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/visitor.css">
+  <script type="module" src="/js/visitor.mjs"></script>
+</head>
+<body data-box="__NAME__" data-who="__WHO__">
+  <main class="page" id="page">
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="box-inside"></div>
+      <div class="pack" id="pack"></div>
+      <div class="box-front"><span lang="bn">গানবাক্স</span></div>
+    </div>
+
+    <div class="ask">
+      <header class="head" id="head">
+        <h1><span class="line">__WHO__ collects songs</span> <span class="line tight">leave one of yours</span></h1>
+        <p class="lead">Pick one with a story behind it. __WHO__ won’t know who it came from.</p>
+      </header>
+
+      <form class="chit" id="form" novalidate>
+        <div class="row"><label for="title">Song</label><input id="title" name="title" maxlength="120" autocomplete="off" placeholder="What it’s called"></div>
+        <div class="row"><label for="artist">Singer</label><input id="artist" name="artist" maxlength="120" autocomplete="off" placeholder="If you remember"></div>
+        <div class="row"><label for="link">Link</label><input id="link" name="link" type="text" inputmode="url" maxlength="500" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="YouTube or Spotify, if any"></div>
+        <div class="story"><label for="story">The story</label><textarea id="story" name="story" rows="4" maxlength="2000" placeholder="Where did you first hear it? Who does it bring back?"></textarea></div>
+        <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="note" id="note" role="status"></p>
+        <div class="below">
+          <fieldset class="colors"><legend>Label colour</legend><div>
+            <input type="radio" name="color" value="lal" data-color="lal" aria-label="Red" checked>
+            <input type="radio" name="color" value="shobuj" data-color="shobuj" aria-label="Green">
+            <input type="radio" name="color" value="neel" data-color="neel" aria-label="Blue">
+            <input type="radio" name="color" value="jaam" data-color="jaam" aria-label="Plum">
+            <input type="radio" name="color" value="holud" data-color="holud" aria-label="Yellow">
+          </div></fieldset>
+          <button class="btn send" id="send">Drop it in</button>
+        </div>
+      </form>
+
+      <section class="done" id="done" hidden>
+        <h2 id="done-title" tabindex="-1">It’s in the box</h2>
+        <p id="done-text"></p>
+        <button class="btn send" id="again" type="button">Leave another</button>
+      </section>
+
+      <footer class="foot"><a href="/__NAME__/box">This is my box</a> <a href="/">Make a box of your own</a></footer>
+    </div>
+  </main>
+</body>
+</html>

@@ -101,3 +101,7 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
   .key .btn { grid-column: 1 / -1; }
   .locked-box .box-front { height: calc(var(--w) * .85); }
 }
+
+.end { max-width: 1680px; margin: 0 auto; padding: 0 clamp(1.1rem, 3.5vw, 3.5rem) 2rem; }
+.end .text-btn { color: #a9c4b6; font-size: 1rem; }
+.nothing b { display: block; margin-top: .8rem; font: 700 1.1rem/1.4 var(--wood); color: var(--shorshe); overflow-wrap: anywhere; }

@@ -125,6 +125,28 @@ export function turntable(record, { onHand } = {}) {
   };
 }
 
+/** Sets each headline line to the full measure, the way a poster printer would: long names go narrower, not just smaller. */
+export function fillLines(within) {
+  const measure = within.clientWidth;
+  for (const line of within.querySelectorAll('.line')) {
+    const tight = line.classList.contains('tight');
+    for (const stretch of tight ? [75] : [125, 100, 75]) {
+      line.style.fontStretch = `${stretch}%`;
+      line.style.fontSize = '100px';
+      const size = measure / line.offsetWidth * 100;
+      line.style.fontSize = `${Math.min(size / measure * 100, 17) * .998}cqi`;
+      if (size / measure > .105) break;
+    }
+  }
+}
+
+/** Boxes opened or made in this browser, so their owner finds the way back. */
+export const mine = {
+  all() { try { return JSON.parse(localStorage.getItem('boxes')) || []; } catch (_) { return []; } },
+  add(name) { try { localStorage.setItem('boxes', JSON.stringify([...new Set([name, ...mine.all()])].slice(0, 5))); } catch (_) { /* no storage */ } },
+  drop(name) { try { localStorage.setItem('boxes', JSON.stringify(mine.all().filter(n => n !== name))); } catch (_) { /* no storage */ } },
+};
+
 export const wait = ms => new Promise(r => setTimeout(r, calm.matches ? 0 : ms));
 
 /** Animate and keep the end state; resolves when done. */

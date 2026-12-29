@@ -1,6 +1,8 @@
-import { makeRecord, makeSleeve, print, turntable, make, go, wait, ask, day, calm } from './record.mjs';
+import { makeRecord, makeSleeve, print, turntable, make, go, wait, ask, day, calm, mine } from './record.mjs';
 import { embedFor } from './links.mjs';
 
+const { box } = document.body.dataset;
+const address = `${location.host}/${box}`;
 const $ = id => document.getElementById(id);
 const crate = $('crate');
 const files = $('files');
@@ -32,19 +34,15 @@ async function tell(...args) {
 
 /* ---------- lock ---------- */
 
-let first = false; // the box has no key yet, so the one typed now becomes it
 async function open() {
   try {
-    ({ songs } = await ask('GET', '/api/songs'));
+    ({ songs } = await ask('GET', `/api/songs?box=${box}`));
+    mine.add(box);
     $('lock').hidden = true;
     $('room').hidden = false;
     draw();
   } catch (err) {
     if (err.status !== 401) $('key-note').textContent = err.message;
-    else first = !(await ask('GET', '/api/key').catch(() => ({ set: true }))).set;
-    $('key-word').textContent = first ? 'Choose a key' : 'Key';
-    $('key').autocomplete = first ? 'new-password' : 'current-password';
-    if (first) $('key-note').textContent = 'Nobody has claimed this box yet. The key you type now will be the only one that opens it.';
     $('lock').hidden = false;
     $('key').focus();
   }
@@ -54,7 +52,7 @@ $('key-form').addEventListener('submit', async e => {
   e.preventDefault();
   $('key-note').textContent = '';
   try {
-    await ask('POST', '/api/key', { password: $('key').value, first });
+    await ask('POST', `/api/key?box=${box}`, { password: $('key').value });
     $('key').value = '';
     await open();
   } catch (err) {
@@ -63,10 +61,10 @@ $('key-form').addEventListener('submit', async e => {
     go($('key-form'), [0, -10, 9, -6, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), 340, 'ease-out');
   }
 });
-$('close').addEventListener('click', async () => { await tell('DELETE', '/api/key'); location.reload(); });
+$('close').addEventListener('click', async () => { await tell('DELETE', `/api/key?box=${box}`); location.reload(); });
 
 $('share').addEventListener('click', async () => {
-  const url = `${location.origin}/`;
+  const url = `${location.origin}/${box}`;
   try { await navigator.clipboard.writeText(url); toast('Link copied. Send it to someone.'); } catch (_) { toast(url); }
 });
 
@@ -120,6 +118,7 @@ function draw() {
   $('nothing').hidden = shown.length > 0;
   $('nothing').textContent = !songs.length ? 'Nothing in here yet. Copy your link, send it around, and songs will start to land.'
     : show === 'new' ? "You’ve played them all." : "You haven’t kept any yet.";
+  if (!songs.length) $('nothing').append(make('b', '', address));
   $('dig-tools').hidden = !shown.length;
   $('prev').disabled = at === 0;
   $('next').disabled = at >= shown.length - 1;
@@ -256,7 +255,7 @@ async function play(song) {
     load(song);
     if (!song.heard) {
       song.heard = true;
-      tell('PATCH', `/api/songs?id=${song.id}`, { heard: true }).catch(() => { song.heard = false; });
+      tell('PATCH', `/api/songs?box=${box}&id=${song.id}`, { heard: true }).catch(() => { song.heard = false; });
     }
   } finally {
     busy = false;
@@ -335,7 +334,7 @@ $('stop').addEventListener('click', () => {
 
 $('keep').addEventListener('click', async () => {
   const { song } = playing;
-  await tell('PATCH', `/api/songs?id=${song.id}`, { kept: !song.kept });
+  await tell('PATCH', `/api/songs?box=${box}&id=${song.id}`, { kept: !song.kept });
   song.kept = !song.kept;
   if (playing?.song === song) unfold(song);
   draw();
@@ -349,7 +348,7 @@ $('toss').addEventListener('click', async e => {
   }
   const { song, record } = playing;
   if (busy) return;
-  await tell('DELETE', `/api/songs?id=${song.id}`);
+  await tell('DELETE', `/api/songs?box=${box}&id=${song.id}`);
   songs = songs.filter(s => s !== song);
   playing.deck.coast();
   playing = null;
@@ -364,6 +363,17 @@ $('toss').addEventListener('click', async e => {
   toast('Thrown away.');
   await go(record, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(60%) rotate(25deg)', opacity: 0 }], 420, 'ease-in');
   record.remove();
+});
+
+$('remove').addEventListener('click', async e => {
+  if (!e.target.dataset.sure) {
+    e.target.dataset.sure = '1';
+    e.target.textContent = `Sure? The box and all ${songs.length} songs go for good`;
+    return;
+  }
+  await tell('DELETE', `/api/box?box=${box}`);
+  mine.drop(box);
+  location.href = '/';
 });
 
 document.fonts.ready.then(open);
