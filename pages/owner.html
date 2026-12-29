@@ -30,7 +30,8 @@
     <header class="top">
       <h1 class="mark" lang="bn">গানবাক্স</h1>
       <p id="count"></p>
-      <button class="ticket" id="share"><span>Share</span></button>
+      <button class="ticket faint" id="insta" aria-label="Put your box on your Instagram story"><span>Instagram</span></button>
+      <button class="ticket" id="share"><span id="share-word">Copy link</span></button>
       <button class="tag" id="close">Lock</button>
       <a class="ticket" id="own" href="/" hidden><span>Make your own box</span></a>
     </header>
@@ -105,10 +106,8 @@
         </ol>
         <div class="sharing-tools">
           <button class="btn play" id="send-picture" disabled>Copy link and share</button>
-          <button class="line-btn" id="copy">Copy link</button>
         </div>
         <p id="sharing-note" role="status"></p>
-        <p class="tip">Put the link in your Instagram bio too, for anyone who misses the sticker.</p>
         <button class="text-btn" id="sharing-close">Close</button>
       </div>
     </div>

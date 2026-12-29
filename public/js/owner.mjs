@@ -42,7 +42,7 @@ async function open() {
   if (example) {
     songs = samples;
     document.title = 'An example গানবাক্স';
-    $('share').hidden = $('tell').hidden = $('close').hidden = $('end').hidden = true;
+    $('share').hidden = $('insta').hidden = $('tell').hidden = $('close').hidden = $('end').hidden = true;
     $('own').hidden = false;
     $('room').hidden = false;
     return draw();
@@ -88,7 +88,7 @@ async function copy() {
   const field = make('textarea');
   field.value = link;
   field.readOnly = true;
-  $('sharing').append(field); // the rest of the page is inert while the sheet is open
+  ($('sharing').open ? $('sharing') : document.body).append(field); // the page is inert while the sheet is open
   field.select();
   let done = false;
   try { done = document.execCommand('copy'); } catch (_) { /* said below */ }
@@ -115,7 +115,13 @@ async function sharePicture(drawing, name) {
     $('send-picture').disabled = false;
   } catch (_) { $('sharing-note').textContent = 'The picture didn’t load. Close this and try again.'; }
 }
-$('share').addEventListener('click', () => sharePicture(drawInvite({ who: document.body.dataset.who, address }), `gaanbaksho-${box}`));
+$('share').addEventListener('click', async () => {
+  if (!await copy()) return toast(link);
+  $('share-word').textContent = 'Copied';
+  setTimeout(() => { $('share-word').textContent = 'Copy link'; }, 2200);
+  toast('Link copied. Send it to someone.');
+});
+$('insta').addEventListener('click', () => sharePicture(drawInvite({ who: document.body.dataset.who, address }), `gaanbaksho-${box}`));
 $('tell').addEventListener('click', () => sharePicture(drawSong({ song: playing.song, address }), 'gaanbaksho-song'));
 $('send-picture').addEventListener('click', async () => {
   const button = $('send-picture');
@@ -146,9 +152,6 @@ $('send-picture').addEventListener('click', async () => {
     if (err.name === 'NotAllowedError') { $('sharing-note').textContent = `${copied ? 'Link copied. ' : ''}Tap once more to open the share menu.`; button.textContent = 'Share picture'; }
     else if (err.name !== 'AbortError') $('sharing-note').textContent = 'The share menu didn’t open. Hold the picture to save it, or open this page in Chrome or Safari.';
   }
-});
-$('copy').addEventListener('click', async () => {
-  $('sharing-note').textContent = await copy() ? 'Link copied.' : `Hold to copy: ${address}`;
 });
 $('sharing-close').addEventListener('click', () => $('sharing').close());
 $('sharing').addEventListener('click', e => { if (e.target === $('sharing')) $('sharing').close(); });
@@ -202,7 +205,7 @@ function draw() {
   $('count').textContent = songs.length ? `${songs.length} song${songs.length === 1 ? '' : 's'}, ${unheard ? `${unheard} not played yet` : 'all played'}` : '';
   if (example) $('count').textContent = 'An example box. The songs are real, the stories are made up.';
   $('nothing').hidden = shown.length > 0;
-  $('nothing').textContent = !songs.length ? 'Nothing in here yet. Share your link, and songs will start to land.'
+  $('nothing').textContent = !songs.length ? 'Nothing in here yet. Copy your link, send it around, and songs will start to land.'
     : show === 'new' ? "You’ve played them all." : "You haven’t kept any yet.";
   if (!songs.length) $('nothing').append(make('b', '', address));
   $('dig-tools').hidden = !shown.length;
