@@ -14,31 +14,25 @@ An anonymous box for songs. You share the link; people drop in a song and the st
 
 | Part | What |
 | --- | --- |
-| Pages | Plain HTML, CSS and JavaScript modules, no framework and no npm packages |
+| Pages | Plain HTML, CSS and JavaScript modules, no framework |
 | API | Vercel Functions in `api/` |
-| Database | [Turso](https://turso.tech) (hosted SQLite) over its HTTP API; a local SQLite file while developing |
+| Storage | One private JSON file in Vercel Blob, read and written only by the API; a local file while developing |
 | Type | Anek Bangla and Tiro Bangla, self-hosted (SIL Open Font License) |
 
-A song is stored as title, artist, link, story, label colour and time. Nothing about the sender is saved with it. To limit floods, a keyed hash of the address is counted in a separate table for up to an hour.
+Changes to the box are conditional writes: if two people drop a song at once, the second write is redone on top of the first. Vercel's free plan includes 2,000 Blob writes a month and locks the store for 30 days beyond that, so the API stops taking songs at 1,500 and leaves the rest to the owner.
+
+A song is stored as title, artist, link, story, label colour and time. Nothing about the sender is saved.
 
 ## Run it
 
 ```sh
-npm run dev     # http://localhost:3000, needs Node 22.5 or newer
+npm install
+npm run dev     # http://localhost:3000, needs Node 22 or newer
 npm test
 ```
-
-The local key is `gaanbaksho` unless `BOX_PASSWORD` is set.
 
 ## Deploy on Vercel
 
 1. Import this repository in Vercel. `vercel.json` has the build settings.
-2. Set these environment variables:
-
-| Variable | Value |
-| --- | --- |
-| `TURSO_DATABASE_URL` | the database's `libsql://…` address |
-| `TURSO_AUTH_TOKEN` | a token for that database |
-| `BOX_PASSWORD` | the key to your box, at least 8 characters; make it long |
-
-3. Deploy (or redeploy, if the variables were added later). The tables are created on first use.
+2. In the project's Storage tab, create a **Blob** store with **private** access and connect it. There are no other settings.
+3. Open `/baksho` and choose a key **before sharing the link**: whoever sets the first key owns the box. Only a salted hash of it is stored, so it cannot be recovered. To start over with a new key, set `"key"` to `null` in `production/box.json`.

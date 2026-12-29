@@ -2,18 +2,19 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('node:http');
-const { DatabaseSync } = require('node:sqlite');
-const db = require('../lib/db');
+const box = require('../lib/box');
+const key = require('../lib/key');
+const { forget } = require('../lib/http');
 const { cleanLink } = require('../lib/song');
 const { createServer } = require('../dev/server');
 
-process.env.BOX_PASSWORD = 'khul-ja-simsim';
 const song = (over = {}) => ({ title: 'আমি বাংলায় গান গাই', artist: 'প্রতুল মুখোপাধ্যায়', link: '', story: 'বাবা গাইতেন।', color: 'neel', ...over });
 const listen = s => new Promise(r => s.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${s.address().port}`)));
 
 async function withBox(fn) {
-  db.reset();
+  box.use(box.localFile());
+  key.forget();
+  forget();
   const server = createServer();
   const base = await listen(server);
   const jar = { cookie: '' };
@@ -25,15 +26,18 @@ async function withBox(fn) {
   };
   try { await fn(call, base, jar); } finally { server.close(); server.closeAllConnections(); }
 }
-const unlock = call => call('POST', '/api/chabi', { password: 'khul-ja-simsim' });
+const unlock = call => call('POST', '/api/key', { password: 'khul-ja-simsim' });
+const claim = call => call('POST', '/api/key', { password: 'khul-ja-simsim', first: true });
 
 async function wholeStory(call, jar) {
+  await claim(call);
+  jar.cookie = '';
   assert.equal((await call('POST', '/api/songs', song())).status, 200);
   assert.equal((await call('POST', '/api/songs', song({ title: 'দ্বিতীয়', color: 'nonsense' }))).status, 200);
   for (const [method, path] of [['GET', '/api/songs'], ['PATCH', '/api/songs?id=x'], ['DELETE', '/api/songs?id=x']]) {
     assert.equal((await call(method, path, method === 'PATCH' ? { heard: true } : undefined)).status, 401, method);
   }
-  assert.equal((await call('POST', '/api/chabi', { password: 'wrong' })).status, 401);
+  assert.equal((await call('POST', '/api/key', { password: 'wrong' })).status, 401);
   const opened = await unlock(call);
   assert.equal(opened.status, 200);
   assert.match(opened.set, /HttpOnly; SameSite=Lax/);
@@ -54,30 +58,29 @@ async function wholeStory(call, jar) {
 
 test('drop songs in, open the box, listen, keep and throw away', () => withBox((call, _, jar) => wholeStory(call, jar)));
 
-test('the same on a Turso database', async () => {
-  const raw = new DatabaseSync(':memory:');
-  const cell = v => (v === null ? { type: 'null' } : typeof v === 'number' ? { type: 'integer', value: String(v) } : { type: 'text', value: v });
-  const turso = http.createServer(async (req, res) => {
-    let body = '';
-    for await (const c of req) body += c;
-    if (req.headers.authorization !== 'Bearer t') { res.statusCode = 401; return res.end(); }
-    const { stmt } = JSON.parse(body).requests[0];
-    const st = raw.prepare(stmt.sql);
-    const args = stmt.args.map(a => (a.type === 'integer' ? Number(a.value) : a.value ?? null));
-    const cols = st.columns().map(c => ({ name: c.name }));
-    const rows = cols.length ? st.all(...args) : [];
-    const changes = cols.length ? 0 : Number(st.run(...args).changes);
-    res.end(JSON.stringify({ results: [{ type: 'ok', response: { type: 'execute', result: {
-      cols, rows: rows.map(r => cols.map(c => cell(r[c.name]))), affected_row_count: changes } } }] }));
-  });
-  process.env.TURSO_DATABASE_URL = await listen(turso);
-  process.env.TURSO_AUTH_TOKEN = 't';
-  try { await withBox((call, _, jar) => wholeStory(call, jar)); } finally {
-    delete process.env.TURSO_DATABASE_URL;
-    delete process.env.TURSO_AUTH_TOKEN;
-    turso.close(); turso.closeAllConnections();
-  }
-});
+test('two people dropping songs at the same moment both get in', () => withBox(async call => {
+  await Promise.all(Array.from({ length: 6 }, (_, i) => call('POST', '/api/songs', song({ title: `Song ${i}` }))));
+  assert.equal((await box.read()).songs.length, 6);
+}));
+
+test('drops stop before the free plan runs out, the owner can go on', () => withBox(async call => {
+  await box.update(b => { b.writes = box.MONTHLY_DROPS; });
+  assert.equal((await call('POST', '/api/songs', song())).status, 503);
+  assert.equal((await claim(call)).status, 200);
+  await box.update(b => { b.month = '2020-01'; });
+  await box.update(b => { b.month = '2020-01'; });
+  assert.equal((await call('POST', '/api/songs', song())).status, 200, 'a new month starts afresh');
+}));
+
+test('the first key wins and is stored only as a hash', () => withBox(async call => {
+  assert.equal((await call('GET', '/api/key')).data.set, false);
+  assert.equal((await call('POST', '/api/key', { password: 'short', first: true })).status, 400);
+  assert.equal((await claim(call)).status, 200);
+  assert.equal((await call('GET', '/api/key')).data.set, true);
+  assert.equal((await call('POST', '/api/key', { password: 'someone-else', first: true })).status, 409);
+  assert.equal((await call('POST', '/api/key', { password: 'someone-else' })).status, 401);
+  assert.doesNotMatch(JSON.stringify(await box.read()), /khul-ja-simsim/);
+}));
 
 test('says what is missing, ignores bots, refuses junk', () => withBox(async (call, base) => {
   for (const bad of [{ title: ' ' }, { story: '' }, { link: 'javascript:alert(1)' }, { story: 'ক'.repeat(2001) }]) {
@@ -88,23 +91,22 @@ test('says what is missing, ignores bots, refuses junk', () => withBox(async (ca
   assert.equal((await fetch(`${base}/api/songs`, { method: 'POST', body: '{oops' })).status, 400);
   assert.equal((await fetch(`${base}/api/songs`, { method: 'POST', body: 'x'.repeat(30000) })).status, 413);
   await call('POST', '/api/songs', song({ website: 'http://spam.example' }));
-  await unlock(call);
+  await claim(call);
   assert.equal((await call('GET', '/api/songs')).data.songs.length, 0);
 }));
 
 test('guessing the key and flooding the box are limited', () => withBox(async call => {
-  for (let i = 0; i < 10; i++) assert.equal((await call('POST', '/api/chabi', { password: 'x' })).status, 401);
+  await claim(call);
+  for (let i = 0; i < 9; i++) assert.equal((await call('POST', '/api/key', { password: 'x' })).status, 401);
   assert.equal((await unlock(call)).status, 429);
-  for (let i = 0; i < 40; i++) assert.equal((await call('POST', '/api/songs', song())).status, 200);
+  for (let i = 0; i < 30; i++) assert.equal((await call('POST', '/api/songs', song())).status, 200);
   assert.equal((await call('POST', '/api/songs', song())).status, 429);
 }));
 
 test('nothing that identifies the sender is stored', () => withBox(async call => {
   await call('POST', '/api/songs', song({ name: 'Rahim', ip: '1.2.3.4' }));
-  const store = await db.open();
-  const [row] = await store.all('SELECT * FROM songs');
-  assert.deepEqual(Object.keys(row).sort(), ['artist', 'color', 'created_at', 'heard', 'id', 'kept', 'link', 'story', 'title']);
-  for (const { key } of await store.all('SELECT key FROM throttle')) assert.doesNotMatch(key, /127\.0\.0\.1/);
+  const [saved] = (await box.read()).songs;
+  assert.deepEqual(Object.keys(saved).sort(), ['artist', 'color', 'createdAt', 'heard', 'id', 'kept', 'link', 'story', 'title']);
 }));
 
 test('links', async () => {

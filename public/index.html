@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>গানবাক্স</title>
-  <meta name="description" content="আমি গান জমাই। তোমার একটা দিয়ে যাও, সঙ্গে গানটার গল্প। নাম লাগবে না।">
+  <meta name="description" content="Leave me a song and the story behind it. No name needed.">
   <meta name="theme-color" content="#e2a62e">
-  <meta property="og:title" content="আমি গান জমাই, তোমার একটা দিয়ে যাও">
-  <meta property="og:description" content="একটা গান, সঙ্গে তার গল্প। নাম লাগবে না।">
+  <meta property="og:title" content="I collect songs. Leave me one of yours.">
+  <meta property="og:description" content="A song, and the story behind it. No name needed.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="__ORIGIN__/">
   <meta property="og:image" content="__ORIGIN__/img/og.png">
@@ -25,41 +25,41 @@
     <div class="stage" id="stage" aria-hidden="true">
       <div class="box-inside"></div>
       <div class="pack" id="pack"></div>
-      <div class="box-front"><span>গানবাক্স</span></div>
+      <div class="box-front"><span lang="bn">গানবাক্স</span></div>
     </div>
 
     <div class="ask">
       <header class="head" id="head">
-        <h1><span class="l1">আমি গান জমাই</span> <span class="l2">তোমার একটা দিয়ে যাও</span></h1>
-        <p class="lead">যে গানটার পেছনে একটা গল্প আছে, সেটা এই বাক্সে ফেলো। কে দিলে, আমি জানব না।</p>
+        <h1><span class="l1">I collect songs</span> <span class="l2">leave me one of yours</span></h1>
+        <p class="lead">Pick one with a story behind it. I won’t know who it came from.</p>
       </header>
 
       <form class="chit" id="form" novalidate>
-        <div class="row"><label for="title">গান</label><input id="title" name="title" maxlength="120" autocomplete="off" placeholder="গানের নাম"></div>
-        <div class="row"><label for="artist">শিল্পী</label><input id="artist" name="artist" maxlength="120" autocomplete="off" placeholder="কে গেয়েছেন, মনে থাকলে"></div>
-        <div class="row"><label for="link">লিংক</label><input id="link" name="link" type="text" inputmode="url" maxlength="500" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ইউটিউব বা স্পটিফাই, না থাকলে থাক"></div>
-        <div class="story"><label for="story">গল্পটা</label><textarea id="story" name="story" rows="4" maxlength="2000" placeholder="প্রথম কোথায় শুনেছিলে? কার কথা মনে পড়ে?"></textarea></div>
+        <div class="row"><label for="title">Song</label><input id="title" name="title" maxlength="120" autocomplete="off" placeholder="What it’s called"></div>
+        <div class="row"><label for="artist">Singer</label><input id="artist" name="artist" maxlength="120" autocomplete="off" placeholder="If you remember"></div>
+        <div class="row"><label for="link">Link</label><input id="link" name="link" type="text" inputmode="url" maxlength="500" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="YouTube or Spotify, if any"></div>
+        <div class="story"><label for="story">The story</label><textarea id="story" name="story" rows="4" maxlength="2000" placeholder="Where did you first hear it? Who does it bring back?"></textarea></div>
         <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
         <p class="note" id="note" role="status"></p>
         <div class="below">
-          <fieldset class="colors"><legend>লেবেলের রং</legend><div>
-            <input type="radio" name="color" value="lal" data-color="lal" aria-label="লাল" checked>
-            <input type="radio" name="color" value="shobuj" data-color="shobuj" aria-label="সবুজ">
-            <input type="radio" name="color" value="neel" data-color="neel" aria-label="নীল">
-            <input type="radio" name="color" value="jaam" data-color="jaam" aria-label="জাম">
-            <input type="radio" name="color" value="holud" data-color="holud" aria-label="হলুদ">
+          <fieldset class="colors"><legend>Label colour</legend><div>
+            <input type="radio" name="color" value="lal" data-color="lal" aria-label="Red" checked>
+            <input type="radio" name="color" value="shobuj" data-color="shobuj" aria-label="Green">
+            <input type="radio" name="color" value="neel" data-color="neel" aria-label="Blue">
+            <input type="radio" name="color" value="jaam" data-color="jaam" aria-label="Plum">
+            <input type="radio" name="color" value="holud" data-color="holud" aria-label="Yellow">
           </div></fieldset>
-          <button class="btn send" id="send">বাক্সে ফেলো</button>
+          <button class="btn send" id="send">Drop it in</button>
         </div>
       </form>
 
       <section class="done" id="done" hidden>
-        <h2 id="done-title" tabindex="-1">বাক্সে পড়েছে</h2>
+        <h2 id="done-title" tabindex="-1">It’s in the box</h2>
         <p id="done-text"></p>
-        <button class="btn send" id="again" type="button">আরেকটা দিই</button>
+        <button class="btn send" id="again" type="button">Leave another</button>
       </section>
 
-      <footer class="foot"><a href="/baksho">বাক্সটা আমার, খুলব</a></footer>
+      <footer class="foot"><a href="/baksho">This is my box</a></footer>
     </div>
   </main>
 </body>

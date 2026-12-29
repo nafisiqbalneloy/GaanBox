@@ -1,4 +1,4 @@
-import { makeRecord, makeSleeve, print, turntable, make, go, wait, ask, bn, day, calm } from './record.mjs';
+import { makeRecord, makeSleeve, print, turntable, make, go, wait, ask, day, calm } from './record.mjs';
 import { embedFor } from './links.mjs';
 
 const $ = id => document.getElementById(id);
@@ -32,6 +32,7 @@ async function tell(...args) {
 
 /* ---------- lock ---------- */
 
+let first = false; // the box has no key yet, so the one typed now becomes it
 async function open() {
   try {
     ({ songs } = await ask('GET', '/api/songs'));
@@ -39,8 +40,12 @@ async function open() {
     $('room').hidden = false;
     draw();
   } catch (err) {
-    $('lock').hidden = false;
     if (err.status !== 401) $('key-note').textContent = err.message;
+    else first = !(await ask('GET', '/api/key').catch(() => ({ set: true }))).set;
+    $('key-word').textContent = first ? 'Choose a key' : 'Key';
+    $('key').autocomplete = first ? 'new-password' : 'current-password';
+    if (first) $('key-note').textContent = 'Nobody has claimed this box yet. The key you type now will be the only one that opens it.';
+    $('lock').hidden = false;
     $('key').focus();
   }
 }
@@ -49,7 +54,7 @@ $('key-form').addEventListener('submit', async e => {
   e.preventDefault();
   $('key-note').textContent = '';
   try {
-    await ask('POST', '/api/chabi', { password: $('key').value });
+    await ask('POST', '/api/key', { password: $('key').value, first });
     $('key').value = '';
     await open();
   } catch (err) {
@@ -58,11 +63,11 @@ $('key-form').addEventListener('submit', async e => {
     go($('key-form'), [0, -10, 9, -6, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), 340, 'ease-out');
   }
 });
-$('close').addEventListener('click', async () => { await tell('DELETE', '/api/chabi'); location.reload(); });
+$('close').addEventListener('click', async () => { await tell('DELETE', '/api/key'); location.reload(); });
 
 $('share').addEventListener('click', async () => {
   const url = `${location.origin}/`;
-  try { await navigator.clipboard.writeText(url); toast('লিংক কপি হয়েছে। এবার পাঠিয়ে দাও।'); } catch (_) { toast(url); }
+  try { await navigator.clipboard.writeText(url); toast('Link copied. Send it to someone.'); } catch (_) { toast(url); }
 });
 
 /* ---------- crate ---------- */
@@ -106,20 +111,20 @@ function draw() {
     node.tabIndex = d === 0 ? 0 : -1;
     node.classList.toggle('out', playing?.song === song);
     const tag = node.querySelector('.unheard');
-    if (song.heard) tag?.remove(); else if (!tag) node.append(make('span', 'unheard', 'না শোনা'));
+    if (song.heard) tag?.remove(); else if (!tag) node.append(make('span', 'unheard', 'New'));
   });
   for (const [id, node] of sheets) if (!near.has(id)) { node.remove(); sheets.delete(id); }
 
   const unheard = songs.filter(s => !s.heard).length;
-  $('count').textContent = songs.length ? `${bn(songs.length)}টা গান${unheard ? `, ${bn(unheard)}টা এখনো শোনা হয়নি` : ', সব শোনা'}` : '';
+  $('count').textContent = songs.length ? `${songs.length} song${songs.length === 1 ? '' : 's'}, ${unheard ? `${unheard} not played yet` : 'all played'}` : '';
   $('nothing').hidden = shown.length > 0;
-  $('nothing').textContent = !songs.length ? 'বাক্স খালি। লিংকটা কপি করে বন্ধুদের পাঠাও, গান পড়তে শুরু করবে।'
-    : show === 'new' ? 'সবগুলোই শোনা হয়ে গেছে।' : 'এখনো কিছু তুলে রাখোনি।';
+  $('nothing').textContent = !songs.length ? 'Nothing in here yet. Copy your link, send it around, and songs will start to land.'
+    : show === 'new' ? "You’ve played them all." : "You haven’t kept any yet.";
   $('dig-tools').hidden = !shown.length;
   $('prev').disabled = at === 0;
   $('next').disabled = at >= shown.length - 1;
   $('blind').hidden = shown.length < 2;
-  $('pick').textContent = playing && shown[at] === playing.song ? 'এটাই বাজছে' : 'এটা বাজাও';
+  $('pick').textContent = playing && shown[at] === playing.song ? 'Playing now' : 'Play this one';
 }
 
 function turnTo(i) {
@@ -265,18 +270,18 @@ function unfold(song) {
   $('l-title').textContent = song.title;
   $('l-artist').textContent = song.artist;
   $('l-story').textContent = song.story;
-  $('l-when').textContent = `${day(song.createdAt)} তারিখে বাক্সে পড়েছে`;
+  $('l-when').textContent = `Dropped in on ${day(song.createdAt)}`;
   const query = encodeURIComponent(`${song.title} ${song.artist}`.trim());
   $('l-link').href = song.link || `https://www.youtube.com/results?search_query=${query}`;
-  $('l-link').textContent = song.link ? 'আসল লিংক' : 'ইউটিউবে খোঁজো';
-  $('keep').textContent = song.kept ? 'তুলে রেখেছ, ছাড়ো' : 'তুলে রাখো';
-  $('toss').textContent = 'ফেলে দাও';
+  $('l-link').textContent = song.link ? 'Open the link' : 'Find it on YouTube';
+  $('keep').textContent = song.kept ? 'Kept, let it go' : 'Keep this one';
+  $('toss').textContent = 'Throw away';
   delete $('toss').dataset.sure;
 }
 
 function button() {
   $('stop').classList.toggle('on', playing.on);
-  $('stop').setAttribute('aria-label', playing.on ? 'থামাও' : 'আবার চালাও');
+  $('stop').setAttribute('aria-label', playing.on ? 'Pause' : 'Play');
 }
 
 let frame = null; // the YouTube player, when there is one
@@ -287,7 +292,7 @@ function load(song) {
   const embed = embedFor(song.link);
   if (!embed) return $('player').replaceChildren();
   const node = document.createElement('iframe');
-  node.title = `${song.title}, প্লেয়ার`;
+  node.title = `${song.title}, player`;
   node.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
   if (embed.kind === 'youtube') {
     const options = new URLSearchParams({ autoplay: 1, playsinline: 1, rel: 0, enablejsapi: 1, origin: location.origin });
@@ -339,7 +344,7 @@ $('keep').addEventListener('click', async () => {
 $('toss').addEventListener('click', async e => {
   if (!e.target.dataset.sure) {
     e.target.dataset.sure = '1';
-    e.target.textContent = 'সত্যি ফেলে দেবে? আর ফেরত পাবে না';
+    e.target.textContent = "Sure? There’s no getting it back";
     return;
   }
   const { song, record } = playing;
@@ -356,7 +361,7 @@ $('toss').addEventListener('click', async e => {
   $('hint').hidden = false;
   arm(REST);
   draw();
-  toast('ফেলে দেওয়া হয়েছে।');
+  toast('Thrown away.');
   await go(record, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(60%) rotate(25deg)', opacity: 0 }], 420, 'ease-in');
   record.remove();
 });

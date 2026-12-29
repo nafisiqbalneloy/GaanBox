@@ -1,4 +1,4 @@
-import { makeRecord, makeSleeve, print, turntable, go, clear, wait, ask, bn } from './record.mjs';
+import { makeRecord, makeSleeve, print, turntable, go, clear, wait, ask } from './record.mjs';
 import { embedFor } from './links.mjs';
 
 const $ = id => document.getElementById(id);
@@ -36,12 +36,12 @@ field.link.addEventListener('input', async () => {
   if (!title || field.title.value.trim() || field.link.value.trim() !== link) return;
   field.title.value = title;
   reprint();
-  say('নামটা লিংক থেকে বসালাম, ভুল হলে ঠিক করে দাও।');
+  say('Took the name from your link. Fix it if it came out wrong.');
 });
 
 function missing() {
-  if (!field.title.value.trim()) return ['title', 'গানের নামটা লেখো।'];
-  if (!field.story.value.trim()) return ['story', 'গল্পটা ছাড়া তো হবে না। দুই লাইন হলেও লেখো।'];
+  if (!field.title.value.trim()) return ['title', "What’s the song called?"];
+  if (!field.story.value.trim()) return ['story', 'The story is the whole point. Two lines will do.'];
   return null;
 }
 
@@ -62,8 +62,8 @@ form.addEventListener('submit', async event => {
   given += 1;
   const song = typed();
   $('done-text').textContent = given === 1
-    ? `“${song.title}” এখন আমার কাছে, গল্পটাও। আরও থাকলে দাও, যত খুশি।`
-    : `“${song.title}” নিয়ে ${bn(given)}টা দিলে। আরও থাকলে দাও, যত খুশি।`;
+    ? `“${song.title}” is mine now, story and all. If you have another, leave that too.`
+    : `That makes ${given} from you, counting “${song.title}”. Keep going if you like.`;
   $('page').classList.add('away', 'dropping');
   $('head').hidden = true;
   form.hidden = true;

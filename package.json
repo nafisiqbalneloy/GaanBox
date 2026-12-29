@@ -3,10 +3,15 @@
   "version": "3.0.0",
   "description": "গানবাক্স: an anonymous box people drop songs into, with the story behind each one",
   "private": true,
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "node dev/server.js",
     "build": "node scripts/build.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1"
   }
 }

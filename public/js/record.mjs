@@ -1,8 +1,7 @@
 // The record itself: building it, printing its label, and turning it like something with weight.
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
-export const bn = n => Number(n).toLocaleString('bn-BD');
-export const day = t => new Intl.DateTimeFormat('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }).format(t);
+export const day = t => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(t);
 
 export function make(tag, className = '', text = '') {
   const node = document.createElement(tag);
@@ -17,7 +16,7 @@ export function makeRecord({ small = false } = {}) {
   const label = make('div', 'label');
   const text = make('div', 'label-text');
   text.append(make('strong', 'label-title'), make('span', 'label-artist'));
-  label.append(make('b', 'label-mark', 'গানবাক্স'), make('span', 'label-side label-speed', '৪৫ আরপিএম'),
+  label.append(make('b', 'label-mark', 'গানবাক্স'), make('span', 'label-side label-speed', '45 RPM'),
     make('span', 'label-side label-date'), text, make('i', 'label-hole'));
   turn.append(label);
   node.append(turn, make('div', 'record-sheen'));
@@ -30,7 +29,7 @@ export function print(record, { title, artist, color, createdAt }) {
   const label = record.querySelector('.label');
   const name = label.querySelector('.label-title');
   label.classList.toggle('blank', !title);
-  name.textContent = title || 'গানের নাম';
+  name.textContent = title || 'Your song';
   label.querySelector('.label-artist').textContent = artist || '';
   label.querySelector('.label-date').textContent = day(createdAt);
   const box = label.querySelector('.label-text');
@@ -138,8 +137,8 @@ export async function ask(method, path, body) {
   let res;
   try {
     res = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) });
-  } catch (_) { throw new Error('ইন্টারনেট পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করো।'); }
+  } catch (_) { throw new Error("You seem to be offline. Try again in a moment."); }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || 'কিছু একটা গোলমাল হয়েছে। আবার চেষ্টা করো।'), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Try again.'), { status: res.status });
   return data;
 }
