@@ -113,7 +113,7 @@ export function turntable(record, { onHand } = {}) {
   });
 
   return {
-    spin(rpm = 20) { if (calm.matches) return; upright = null; wanted = rpm * 6; start(); },
+    spin(rpm = 12) { if (calm.matches) return; upright = null; wanted = rpm * 6; start(); },
     coast() { upright = null; wanted = 0; start(); },
     /** Comes to rest with the label upright. */
     rest() {

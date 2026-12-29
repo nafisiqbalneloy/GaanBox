@@ -250,7 +250,7 @@ async function play(song) {
     }
     const source = sheets.get(song.id)?.querySelector('.record') || $('files');
     const record = makeRecord();
-    const deck = turntable(record, { onHand: () => { if (playing?.on) deck.spin(45); else deck.coast(); } });
+    const deck = turntable(record, { onHand: () => { if (playing?.on) deck.spin(20); else deck.coast(); } });
     playing = { song, record, deck, on: false };
     at = Math.max(0, list().indexOf(song)); // the one it replaces may just have left the list
     const small = matchMedia('(max-width: 760px)').matches;
@@ -262,7 +262,7 @@ async function play(song) {
     await fly(record, source, $('seat'), small ? 700 : 950);
     $('seat').append(record);
     unfold(song);
-    deck.spin(45);
+    deck.spin(20);
     arm(FIRST);
     await wait(900);
     playing.on = true;
@@ -325,7 +325,7 @@ function load(song) {
 function setOn(on) {
   if (!playing || playing.on === on) return;
   playing.on = on;
-  if (on) playing.deck.spin(45); else playing.deck.coast();
+  if (on) playing.deck.spin(20); else playing.deck.coast();
   button();
 }
 
