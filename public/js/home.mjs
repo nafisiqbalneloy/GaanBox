@@ -59,6 +59,9 @@ $('form').addEventListener('submit', async event => {
   }
 });
 
+const look = make('a', '', 'See an example box');
+look.href = '/example';
+$('foot').append(look);
 for (const name of mine.all()) {
   const link = make('a', '', `Open ${shown(name)}’s box`);
   link.href = `/${name}/box`;

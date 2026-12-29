@@ -1,7 +1,9 @@
 import { makeRecord, makeSleeve, print, turntable, make, go, wait, ask, day, calm, mine } from './record.mjs';
 import { embedFor } from './links.mjs';
+import { songs as samples } from './example.mjs';
 
 const { box } = document.body.dataset;
+const example = box === 'example'; // a look inside for people without a box: nothing is loaded or saved
 const address = `${location.host}/${box}`;
 const $ = id => document.getElementById(id);
 const crate = $('crate');
@@ -26,6 +28,7 @@ function toast(text) {
 
 /** Runs a request; a lapsed session sends the owner back to the lock. */
 async function tell(...args) {
+  if (example) return null;
   try { return await ask(...args); } catch (err) {
     if (err.status === 401) location.reload(); else toast(err.message);
     throw err;
@@ -35,6 +38,14 @@ async function tell(...args) {
 /* ---------- lock ---------- */
 
 async function open() {
+  if (example) {
+    songs = samples;
+    document.title = 'An example গানবাক্স';
+    $('share').hidden = $('close').hidden = $('end').hidden = true;
+    $('own').hidden = false;
+    $('room').hidden = false;
+    return draw();
+  }
   try {
     ({ songs } = await ask('GET', `/api/songs?box=${box}`));
     mine.add(box);
@@ -65,7 +76,11 @@ $('close').addEventListener('click', async () => { await tell('DELETE', `/api/ke
 
 $('share').addEventListener('click', async () => {
   const url = `${location.origin}/${box}`;
-  try { await navigator.clipboard.writeText(url); toast('Link copied. Send it to someone.'); } catch (_) { toast(url); }
+  try { await navigator.clipboard.writeText(url);
+    $('share-word').textContent = 'Copied';
+    setTimeout(() => { $('share-word').textContent = 'Copy link'; }, 2200);
+    toast('Link copied. Send it to someone.');
+  } catch (_) { toast(url); }
 });
 
 /* ---------- crate ---------- */
@@ -115,6 +130,7 @@ function draw() {
 
   const unheard = songs.filter(s => !s.heard).length;
   $('count').textContent = songs.length ? `${songs.length} song${songs.length === 1 ? '' : 's'}, ${unheard ? `${unheard} not played yet` : 'all played'}` : '';
+  if (example) $('count').textContent = 'An example box. The songs are real, the stories are made up.';
   $('nothing').hidden = shown.length > 0;
   $('nothing').textContent = !songs.length ? 'Nothing in here yet. Copy your link, send it around, and songs will start to land.'
     : show === 'new' ? "You’ve played them all." : "You haven’t kept any yet.";
@@ -269,11 +285,12 @@ function unfold(song) {
   $('l-title').textContent = song.title;
   $('l-artist').textContent = song.artist;
   $('l-story').textContent = song.story;
-  $('l-when').textContent = `Dropped in on ${day(song.createdAt)}`;
+  $('l-when').textContent = `Dropped in on ${day(song.createdAt).replaceAll(' ', '\u00a0')}`;
   const query = encodeURIComponent(`${song.title} ${song.artist}`.trim());
   $('l-link').href = song.link || `https://www.youtube.com/results?search_query=${query}`;
   $('l-link').textContent = song.link ? 'Open the link' : 'Find it on YouTube';
-  $('keep').textContent = song.kept ? 'Kept, let it go' : 'Keep this one';
+  $('keep').textContent = song.kept ? 'Let it go' : 'Keep this one';
+  $('stamp').hidden = !song.kept;
   $('toss').textContent = 'Throw away';
   delete $('toss').dataset.sure;
 }
@@ -336,7 +353,13 @@ $('keep').addEventListener('click', async () => {
   const { song } = playing;
   await tell('PATCH', `/api/songs?box=${box}&id=${song.id}`, { kept: !song.kept });
   song.kept = !song.kept;
-  if (playing?.song === song) unfold(song);
+  if (playing?.song === song) {
+    unfold(song);
+    if (song.kept) { // the stamp comes down and the paper gives a little
+      go($('stamp'), [{ transform: 'rotate(-4deg) scale(1.9)', opacity: 0 }, { transform: 'rotate(-9deg) scale(1)', opacity: 1 }], 170, 'cubic-bezier(.6,0,1,.7)');
+      go($('letter'), [0, 3, 0].map(y => ({ transform: `translateY(${y}px)` })), 160, 'ease-out', 160);
+    }
+  }
   draw();
 });
 

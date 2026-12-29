@@ -13,7 +13,7 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 #key-note { height: 3.2rem; padding-top: .9rem; font-size: 1.15rem; text-align: center; }
 
 /* ---------- room ---------- */
-.top { display: flex; align-items: baseline; gap: .4rem 1.8rem; flex-wrap: wrap; padding: 1.5rem clamp(1.1rem, 3.5vw, 3.5rem) .5rem; }
+.top { display: flex; align-items: center; gap: .4rem 1.8rem; flex-wrap: wrap; padding: 1.5rem clamp(1.1rem, 3.5vw, 3.5rem) .5rem; }
 .top h1 { font-size: 1.9rem; color: var(--shorshe); }
 .top p { margin-right: auto; }
 
@@ -23,11 +23,19 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 }
 
 .dig { container-type: inline-size; }
-.tabs { display: flex; gap: 1.4rem; margin-bottom: .6rem; }
-.tabs button { border: 0; background: none; padding: .35rem 0 .2rem; font: 700 1.1rem/1.3 var(--wood); color: #a9c4b6; border-bottom: 3px solid transparent; cursor: pointer; }
-.tabs button[aria-pressed="true"] { color: var(--kagoj); border-bottom-color: var(--shorshe); }
+/* Divider cards standing in the box behind the records; the chosen one is pulled forward. */
+.tabs { display: flex; align-items: flex-end; gap: 3px; width: calc(min(86cqi, 54svh) * 1.14); max-width: 100%; margin: 0 auto; padding-left: calc(min(86cqi, 54svh) * .045); }
+.tabs button {
+  position: relative; isolation: isolate; border: 0; background: none; cursor: pointer; color: #dfe6d4;
+  padding: .55rem 1.25rem .3rem; font: 700 1.05rem/1.3 var(--wood);
+}
+.tabs button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #3d6a5d; clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 100%, 0 100%); }
+.tabs button:hover::before { background: #4a7a6c; }
+.tabs button[aria-pressed="true"] { color: var(--botol); padding-top: .8rem; }
+.tabs button[aria-pressed="true"]::before { background: var(--kagoj); }
 
 .crate { --s: min(86cqi, 54svh); position: relative; height: calc(var(--s) * 1.52); width: calc(var(--s) * 1.14); max-width: 100%; margin: 0 auto; overflow: hidden; touch-action: pan-x pinch-zoom; }
+.crate::before { content: ""; position: absolute; inset: 0 2.5% 20%; background: linear-gradient(var(--kagoj) 0 7px, #cbd5bf 7px); }
 .crate .box-inside { position: absolute; inset: auto 0 calc(var(--s) * .3); height: calc(var(--s) * .16); }
 .crate .box-front { position: absolute; inset: auto 0 0; height: calc(var(--s) * .3); z-index: 200; }
 .files { position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--s) * .13); width: var(--s); height: var(--s); perspective: 1300px; perspective-origin: 50% 20%; }
@@ -41,7 +49,7 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 .file > .back { position: absolute; inset: 1%; background: #0b2722; }
 .file.out > .record { visibility: hidden; }
 .unheard { position: absolute; top: 13%; right: 4%; z-index: 2; padding: .28em .55em .16em; font: 700 .9rem/1.2 var(--wood); background: var(--shorshe); color: #2a2410; }
-.nothing { position: absolute; inset: 8% 6% auto; font-size: 1.3rem; text-align: center; text-wrap: balance; }
+.nothing { color: var(--botol); position: absolute; inset: 8% 6% auto; font-size: 1.3rem; text-align: center; text-wrap: balance; }
 
 .dig-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .8rem 1rem; margin-top: 1.2rem; }
 .play { background: var(--shorshe); color: #2a2410; min-width: 9.5rem; text-align: center; }
@@ -49,7 +57,7 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 .flip { width: 48px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; }
 .flip svg { width: 28px; fill: none; stroke: currentColor; stroke-width: 3; }
 .flip:disabled { opacity: .3; cursor: default; }
-#blind { flex-basis: 100%; }
+#blind { margin: 0 20%; }
 
 /* ---------- turntable, drawn on a 640 x 500 plan ---------- */
 .listen { padding-top: 2.9rem; container-type: inline-size; }
@@ -87,6 +95,41 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 .toast.on { opacity: 1; }
 .flying { position: fixed; z-index: 400; pointer-events: none; }
 
+/* ---------- paper: a ticket, a tag, a stamp ---------- */
+.ticket { /* punched along both short ends; heights are whole numbers of 9px holes */
+  --hole: 3px;
+  display: inline-grid; place-items: center; height: 45px; padding: .2rem 1.5rem 0; border: 0; cursor: pointer; text-decoration: none;
+  font: 700 1.05rem/1 var(--wood); color: var(--botol); background: var(--kagoj); white-space: nowrap;
+  -webkit-mask: radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 0 0 / 51% 9px repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 100% 0 / 51% 9px repeat-y;
+  mask: radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 0 0 / 51% 9px repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 100% 0 / 51% 9px repeat-y;
+}
+.ticket[hidden] { display: none; }
+.ticket:hover { background: #f7f9ee; }
+.ticket.faint { background: #b9c8b4; }
+.ticket.faint:hover { background: #c8d5c2; }
+.ticket:active, .tag:active, #keep:active { translate: 0 1px; }
+.ticket:focus-visible { outline-offset: -7px; outline-width: 2px; }
+
+.tag { /* a luggage label on a loop of string */
+  position: relative; isolation: isolate; height: 45px; margin-left: 12px; padding: .2rem 1.3rem 0 2.5rem; border: 0; background: none; cursor: pointer;
+  font: 700 1.05rem/1 var(--wood); color: #2a2410;
+}
+.tag::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: #dcb562; clip-path: polygon(13px 0, 100% 0, 100% 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
+  -webkit-mask: radial-gradient(circle at 18px 50%, #0000 4.5px, #000 5px); mask: radial-gradient(circle at 18px 50%, #0000 4.5px, #000 5px);
+}
+.tag:hover::before { background: #e8c67c; }
+.tag::after { content: ""; position: absolute; left: -15px; top: calc(50% - 12px); width: 34px; height: 17px; border: 2px solid var(--kagoj); border-radius: 50%; rotate: -14deg; clip-path: polygon(0 0, 100% 0, 100% 58%, 46% 58%, 46% 100%, 0 100%); }
+
+#keep { border: 2px solid var(--botol); background: none; padding: .5em .9em .36em; font: 700 1rem/1.1 var(--wood); color: var(--botol); cursor: pointer; }
+#keep:hover { background: var(--botol); color: var(--kagoj); }
+.letter-end { display: flex; align-items: center; gap: 1rem; min-height: 4rem; }
+.letter-end .when { flex: 1; margin: 0; }
+.kept-stamp {
+  flex: none; margin-right: .3rem; transform: rotate(-9deg); pointer-events: none; mix-blend-mode: multiply;
+  border: 4px double var(--shidur); padding: .16em .42em .02em; font: 800 2.1rem/1.1 var(--wood); font-stretch: 112%; text-transform: uppercase; color: var(--shidur); opacity: .88;
+}
+
 @media (max-width: 1100px) {
   .shop { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   .letter, .hint { grid-column: 2; margin-top: 0; }
@@ -95,6 +138,12 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 @media (max-width: 760px) {
   .shop { display: flex; flex-direction: column; align-items: stretch; gap: 2rem; }
   .crate { --s: min(80cqi, 46svh); }
+  .tabs { width: calc(min(80cqi, 46svh) * 1.14); padding-left: calc(min(80cqi, 46svh) * .045); }
+  .top { gap: .5rem; }
+  .top h1 { font-size: 1.55rem; margin-right: auto; }
+  .top p { order: 1; flex-basis: 100%; }
+  .top .ticket { padding-inline: 1rem; }
+  .top .tag { padding: .2rem .9rem 0 2rem; }
   .listen { padding-top: .5rem; scroll-margin-top: .5rem; }
   .letter { order: 3; padding: 1.4rem 1.2rem 1.4rem 1.7rem; }
   .key { grid-template-columns: auto minmax(0, 1fr); }
@@ -104,4 +153,4 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 
 .end { max-width: 1680px; margin: 0 auto; padding: 0 clamp(1.1rem, 3.5vw, 3.5rem) 2rem; }
 .end .text-btn { color: #a9c4b6; font-size: 1rem; }
-.nothing b { display: block; margin-top: .8rem; font: 700 1.1rem/1.4 var(--wood); color: var(--shorshe); overflow-wrap: anywhere; }
+.nothing b { display: block; margin-top: .8rem; font: 700 1.1rem/1.4 var(--wood); color: var(--shidur-2); overflow-wrap: anywhere; }
