@@ -121,8 +121,8 @@ $('share').addEventListener('click', async () => {
   setTimeout(() => { $('share-word').textContent = 'Copy link'; }, 2200);
   toast('Link copied. Send it to someone.');
 });
-$('insta').addEventListener('click', () => sharePicture(drawInvite({ who: document.body.dataset.who, address }), `gaanbaksho-${box}`));
-$('tell').addEventListener('click', () => sharePicture(drawSong({ song: playing.song, address }), 'gaanbaksho-song'));
+$('insta').addEventListener('click', () => sharePicture(drawInvite({ who: document.body.dataset.who }), `gaanbaksho-${box}`));
+$('tell').addEventListener('click', () => sharePicture(drawSong({ song: playing.song }), 'gaanbaksho-song'));
 $('send-picture').addEventListener('click', async () => {
   const button = $('send-picture');
   if (!canSend()) {
