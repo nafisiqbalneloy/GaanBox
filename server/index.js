@@ -78,10 +78,11 @@ function send(res, status, body) {
 
 // Absolute origin for social tags: PUBLIC_URL if configured, else the (validated) Host header.
 function originOf(req) {
-  const configured = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+  const configured = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
   if (/^https?:\/\/[a-z0-9.:-]+$/i.test(configured)) return configured;
   const host = String(req.headers.host || '');
-  return `http://${HOST_RE.test(host) ? host : 'localhost'}`;
+  const scheme = req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+  return `${scheme}://${HOST_RE.test(host) ? host : 'localhost'}`;
 }
 
 function createServer({ store = new Store(), rateLimit = true, sessionSecret = process.env.SESSION_SECRET,
@@ -96,10 +97,11 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
 
   const securityHeaders = {
     'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
+    // YouTube refuses to play embeds without a referrer; only the origin is sent to other sites.
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Content-Security-Policy': [
       "default-src 'self'", "frame-src https://www.youtube.com https://open.spotify.com",
-      "img-src 'self' data:", "style-src 'self'", "script-src 'self'", "connect-src 'self'",
+      "img-src 'self' data: https://i.ytimg.com", "style-src 'self'", "script-src 'self'", "connect-src 'self'",
     ].join('; '),
   };
 
@@ -108,14 +110,14 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
     res.setHeader('Set-Cookie', cookie);
     send(res, status, body);
   };
-  const currentUser = req => {
+  const currentUser = async req => {
     const s = auth.readSession(sessionSecret, auth.parseCookies(req.headers.cookie)[auth.COOKIE]);
     return s ? store.findUserById(s.userId) : null;
   };
 
   async function handleAuth(req, res, action, ip) {
     if (action === 'me' && req.method === 'GET') {
-      const user = currentUser(req);
+      const user = await currentUser(req);
       return user ? send(res, 200, { user }) : send(res, 401, { error: 'Not signed in' });
     }
     if (action === 'logout' && req.method === 'POST') return sendWithCookie(res, 200, { ok: true }, auth.clearCookie());
@@ -124,15 +126,15 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
     const { value, error } = auth.validateCredentials(await readJson(req));
     if (action === 'signup') {
       if (error) return send(res, 400, { error });
-      const user = store.createUser(value.username, auth.hashPassword(value.password));
+      const user = await store.createUser(value.username, auth.hashPassword(value.password));
       if (!user) return send(res, 409, { error: 'That username is taken' });
       return sendWithCookie(res, 201, { user }, auth.sessionCookie(auth.createSession(sessionSecret, user.id), { secure: secure(req) }));
     }
-    const row = !error && store.findUserByName(value.username);
+    const row = !error && await store.findUserByName(value.username);
     // Always run scrypt so unknown users and wrong passwords look the same (message and timing).
     const ok = auth.verifyPassword(value ? value.password : '', row ? row.password_hash : auth.hashPassword('x')) && !!row;
     if (!ok) return send(res, 401, { error: 'Wrong username or password' });
-    return sendWithCookie(res, 200, { user: store.findUserById(row.id) },
+    return sendWithCookie(res, 200, { user: await store.findUserById(row.id) },
       auth.sessionCookie(auth.createSession(sessionSecret, row.id), { secure: secure(req) }));
   }
 
@@ -150,16 +152,17 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
 
     // GET /api/songs/of-the-day
     if (id === 'of-the-day' && !action && req.method === 'GET') {
-      const song = store.songOfTheDay(new Date(), clientId, (currentUser(req) || {}).id);
+      const song = await store.songOfTheDay(new Date(), clientId, (await currentUser(req) || {}).id);
       return song ? send(res, 200, song) : send(res, 404, { error: 'No songs yet' });
     }
 
     // GET /api/songs
     if (!id && req.method === 'GET') {
       const q = url.searchParams;
-      return send(res, 200, store.list({
+      return send(res, 200, await store.list({
         q: (q.get('q') || '').slice(0, 100), sort: q.get('sort') || 'newest',
-        page: q.get('page'), pageSize: q.get('pageSize'), clientId, userId: (currentUser(req) || {}).id,
+        page: q.get('page'), pageSize: q.get('pageSize'), clientId, userId: (await currentUser(req) || {}).id,
+        user: (q.get('user') || '').slice(0, 24),
       }));
     }
 
@@ -169,7 +172,7 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
       const { value, error } = validateSong(await readJson(req));
       if (error) return send(res, 400, { error });
       // Signed-in users post under their username and own the song through their account.
-      const user = currentUser(req);
+      const user = await currentUser(req);
       if (user) value.author = user.username;
       return send(res, 201, await store.create(value, user ? user.id : null));
     }
@@ -179,7 +182,7 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
     // DELETE /api/songs/:id
     if (!action && req.method === 'DELETE') {
       if (!limitActions(ip)) return send(res, 429, { error: 'Slow down a little' });
-      const result = await store.remove(id, String(req.headers['x-edit-token'] || ''), (currentUser(req) || {}).id);
+      const result = await store.remove(id, String(req.headers['x-edit-token'] || ''), (await currentUser(req) || {}).id);
       if (result === 'not_found') return send(res, 404, { error: 'Song not found' });
       if (result === 'forbidden') return send(res, 403, { error: 'You can only delete songs you shared' });
       return send(res, 200, { ok: true });
@@ -188,9 +191,9 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
     // GET|POST /api/songs/:id/comments, DELETE /api/songs/:id/comments/:commentId
     if (action === 'comments') {
       const commentId = parts[4];
-      const user = currentUser(req) || {};
+      const user = await currentUser(req) || {};
       if (!commentId && req.method === 'GET') {
-        const result = store.listComments(id, { clientId, userId: user.id });
+        const result = await store.listComments(id, { clientId, userId: user.id });
         return result ? send(res, 200, result) : send(res, 404, { error: 'Song not found' });
       }
       if (!commentId && req.method === 'POST') {
@@ -199,12 +202,12 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
         const { value, error } = validateComment(await readJson(req));
         if (error) return send(res, 400, { error });
         if (user.username) value.author = user.username;
-        const comment = store.addComment(id, value, clientId, user.id || null);
+        const comment = await store.addComment(id, value, clientId, user.id || null);
         return comment ? send(res, 201, comment) : send(res, 404, { error: 'Song not found' });
       }
       if (commentId && parts.length === 5 && req.method === 'DELETE') {
         if (!limitActions(ip)) return send(res, 429, { error: 'Slow down a little' });
-        const result = store.removeComment(id, commentId, clientId, user.id);
+        const result = await store.removeComment(id, commentId, clientId, user.id);
         if (result === 'not_found') return send(res, 404, { error: 'Comment not found' });
         if (result === 'forbidden') return send(res, 403, { error: 'You can only delete your own comments' });
         return send(res, 200, { ok: true });
@@ -217,7 +220,7 @@ function createServer({ store = new Store(), rateLimit = true, sessionSecret = p
       if (!clientId) return send(res, 400, { error: 'X-Client-Id header required' });
       if (!limitActions(ip)) return send(res, 429, { error: 'Slow down a little' });
       if (action === 'like') {
-        const song = await store.toggleLike(id, clientId, (currentUser(req) || {}).id);
+        const song = await store.toggleLike(id, clientId, (await currentUser(req) || {}).id);
         return song ? send(res, 200, song) : send(res, 404, { error: 'Song not found' });
       }
       return (await store.report(id, clientId))
@@ -262,10 +265,17 @@ if (require.main === module) {
     legacyJson = dataFile;
     dataFile = dataFile.replace(/\.json$/, '.db');
   }
-  const store = new Store(dataFile, { legacyJson });
+  const { TURSO_DATABASE_URL: url, TURSO_AUTH_TOKEN: token } = process.env;
+  const turso = url && token ? { url, token } : null;
+  const store = new Store(dataFile, { legacyJson, turso });
   if (store.imported) console.log(`Imported ${store.imported} songs from ${legacyJson} into ${dataFile}`);
-  createServer({ store }).listen(port, () => {
-    console.log(`GaanBox running at http://localhost:${port}`);
+  store.ready.then(() => {
+    createServer({ store }).listen(port, () => {
+      console.log(`GaanBox running at http://localhost:${port} (database: ${turso ? 'Turso' : dataFile})`);
+    });
+  }).catch(err => {
+    console.error(`Could not open the database: ${err.message}`);
+    process.exit(1);
   });
 }
 

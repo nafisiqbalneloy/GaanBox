@@ -122,7 +122,7 @@ test('data persists to disk (SQLite)', async () => {
   await s1.toggleLike(song.id, 'client-1');
   s1.close();
   const s2 = new Store(file);
-  const res = s2.list({ clientId: 'client-1' });
+  const res = await s2.list({ clientId: 'client-1' });
   assert.equal(res.total, 1);
   assert.equal(res.items[0].likes, 1);
   assert.equal(res.items[0].likedByMe, true);
@@ -146,14 +146,14 @@ test('imports a legacy songs.json once', async () => {
   const db = path.join(dir, 'gaanbox.db');
   const s1 = new Store(db, { legacyJson: json });
   assert.equal(s1.imported, 2);
-  const res = s1.list();
+  const res = await s1.list();
   assert.equal(res.total, 1); // the heavily reported song stays hidden
   assert.equal(res.items[0].likes, 2);
   assert.equal(await s1.remove('a1', 'tok'), 'ok'); // old edit token still works
   s1.close();
   const s2 = new Store(db, { legacyJson: json }); // second start must not re-import
   assert.equal(s2.imported, 0);
-  assert.equal(s2.list().total, 0);
+  assert.equal((await s2.list()).total, 0);
   s2.close();
 });
 
@@ -307,7 +307,7 @@ test('songs shared while signed in belong to the account', async () => {
   });
 });
 
-test('existing databases gain the user_id column', () => {
+test('existing databases gain the user_id column', async () => {
   const { DatabaseSync } = require('node:sqlite');
   const os = require('node:os');
   const path = require('node:path');
@@ -320,7 +320,7 @@ test('existing databases gain the user_id column', () => {
     INSERT INTO songs VALUES ('1','n','a','https://x.y','s','','me',1,'h');`);
   old.close();
   const store = new Store(file);
-  assert.equal(store.list().items[0].ownedByMe, false);
+  assert.equal((await store.list()).items[0].ownedByMe, false);
   store.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -342,14 +342,14 @@ test('song of the day: 404 when empty, stable per UTC day, rotates daily, skips 
   for (const name of ['A', 'B', 'C']) ids.push((await store.create(song({ name }), null)).song.id);
   const at = day => new Date(day * 86_400_000 + 3_600_000);
   const base = Math.floor(Date.now() / 86_400_000);
-  const picks = [0, 1, 2].map(i => store.songOfTheDay(at(base + i)).id);
+  const picks = await Promise.all([0, 1, 2].map(async i => (await store.songOfTheDay(at(base + i))).id));
   assert.deepEqual(new Set(picks), new Set(ids), 'three consecutive days cover all three songs');
-  assert.equal(store.songOfTheDay(at(base)).id, store.songOfTheDay(new Date((base + 1) * 86_400_000 - 1)).id,
+  assert.equal((await store.songOfTheDay(at(base))).id, (await store.songOfTheDay(new Date((base + 1) * 86_400_000 - 1))).id,
     'same UTC day, same song');
-  assert.equal(store.songOfTheDay(at(base + 3)).id, picks[0], 'cycle repeats after N days');
+  assert.equal((await store.songOfTheDay(at(base + 3))).id, picks[0], 'cycle repeats after N days');
 
   for (let i = 0; i < REPORT_LIMIT; i++) await store.report(picks[0], `reporter-${i}`);
-  for (let i = 0; i < 3; i++) assert.notEqual(store.songOfTheDay(at(base + i)).id, picks[0]);
+  for (let i = 0; i < 3; i++) assert.notEqual((await store.songOfTheDay(at(base + i))).id, picks[0]);
 });
 
 test('security headers are sent on pages and API responses', async () => {
@@ -357,7 +357,7 @@ test('security headers are sent on pages and API responses', async () => {
     for (const path of ['/', '/api/health']) {
       const res = await call(path);
       assert.equal(res.headers.get('x-content-type-options'), 'nosniff', path);
-      assert.equal(res.headers.get('referrer-policy'), 'no-referrer', path);
+      assert.equal(res.headers.get('referrer-policy'), 'strict-origin-when-cross-origin', path);
       assert.match(res.headers.get('content-security-policy') || '', /default-src 'self'/, path);
     }
   });
@@ -520,8 +520,8 @@ test('comments: add, list, validate, delete by writer or song owner, cascade wit
 
   const store = new Store();
   const { song: hidden } = await store.create(song(), null);
-  store.addComment(hidden.id, { author: 'A', body: 'hello' }, 'c1');
+  await store.addComment(hidden.id, { author: 'A', body: 'hello' }, 'c1');
   for (let i = 0; i < REPORT_LIMIT; i++) await store.report(hidden.id, `reporter-${i}`);
-  assert.equal(store.listComments(hidden.id), null);
-  assert.equal(store.addComment(hidden.id, { author: 'A', body: 'late' }, 'c1'), null);
+  assert.equal(await store.listComments(hidden.id), null);
+  assert.equal(await store.addComment(hidden.id, { author: 'A', body: 'late' }, 'c1'), null);
 });

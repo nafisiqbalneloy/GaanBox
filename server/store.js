@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
+const { localDriver, tursoDriver } = require('./db');
 
 const sha256 = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const REPORT_LIMIT = 3; // songs reported by this many different people are hidden
@@ -55,27 +56,45 @@ const SCHEMA = `
 const VISIBLE = `(SELECT COUNT(*) FROM reports r WHERE r.song_id = s.id) < ${REPORT_LIMIT}`;
 const LIKES = '(SELECT COUNT(*) FROM likes l WHERE l.song_id = s.id)';
 
+// Columns added after the first release, so older databases are upgraded in place.
+const ADDED_COLUMNS = {
+  user_id: 'ALTER TABLE songs ADD COLUMN user_id TEXT REFERENCES users(id) ON DELETE SET NULL',
+  // Tags are stored as one comma-separated string (tags never contain commas).
+  tags: "ALTER TABLE songs ADD COLUMN tags TEXT NOT NULL DEFAULT ''",
+};
+const USER_INDEX = 'CREATE INDEX IF NOT EXISTS songs_user_idx ON songs(user_id)';
+
 class Store {
   // file = null keeps everything in memory (used in tests).
   // legacyJson = path of an old songs.json to import once, when the database is empty.
-  constructor(file = null, { legacyJson = null } = {}) {
-    if (file && file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
+  // turso = { url, token } uses a hosted database instead of a local file.
+  constructor(file = null, { legacyJson = null, turso = null } = {}) {
     this.file = file;
+    this.imported = 0;
+    if (turso) {
+      this.sql = tursoDriver(turso);
+      this.ready = this._setupRemote();
+      this.ready.catch(() => {}); // reported by whoever awaits `ready`
+      return;
+    }
+    if (file && file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
     this.db = new DatabaseSync(file || ':memory:');
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     this.db.exec(SCHEMA);
-    this._migrate();
-    this.imported = 0;
+    const cols = this.db.prepare('PRAGMA table_info(songs)').all().map(c => c.name);
+    for (const [name, ddl] of Object.entries(ADDED_COLUMNS)) if (!cols.includes(name)) this.db.exec(ddl);
+    this.db.exec(USER_INDEX);
     if (legacyJson) this.imported = this._importLegacy(legacyJson);
+    this.sql = localDriver(this.db);
+    this.ready = Promise.resolve();
   }
 
-  // Songs shared while signed in remember their owner (user_id); older rows stay token-only.
-  _migrate() {
-    const cols = this.db.prepare('PRAGMA table_info(songs)').all().map(c => c.name);
-    if (!cols.includes('user_id')) this.db.exec('ALTER TABLE songs ADD COLUMN user_id TEXT REFERENCES users(id) ON DELETE SET NULL');
-    this.db.exec('CREATE INDEX IF NOT EXISTS songs_user_idx ON songs(user_id)');
-    // Tags are stored as one comma-separated string (tags never contain commas).
-    if (!cols.includes('tags')) this.db.exec("ALTER TABLE songs ADD COLUMN tags TEXT NOT NULL DEFAULT ''");
+  async _setupRemote() {
+    // The HTTP API runs one statement per request; no schema statement contains a semicolon.
+    for (const ddl of SCHEMA.split(';').map(x => x.trim()).filter(Boolean)) await this.sql.run(ddl);
+    const cols = (await this.sql.all('PRAGMA table_info(songs)')).map(c => c.name);
+    for (const [name, ddl] of Object.entries(ADDED_COLUMNS)) if (!cols.includes(name)) await this.sql.run(ddl);
+    await this.sql.run(USER_INDEX);
   }
 
   _importLegacy(jsonFile) {
@@ -119,32 +138,36 @@ class Store {
     }
   }
 
-  _public(row, clientId, userId = '') {
-    const likedByMe = clientId
-      ? !!this.db.prepare('SELECT 1 FROM likes WHERE song_id = ? AND client_hash = ?').get(row.id, sha256(clientId))
-      : false;
+  _public(row, userId = '') {
     return {
       id: row.id, name: row.name, artist: row.artist, link: row.link, story: row.story,
       mood: row.mood, tags: row.tags ? row.tags.split(',') : [], author: row.author, createdAt: row.created_at,
-      likes: row.likes, likedByMe, ownedByMe: !!userId && row.user_id === userId,
+      likes: row.likes, likedByMe: !!row.liked, ownedByMe: !!userId && row.user_id === userId,
+      profile: row.profile || null, // username when the song belongs to an account
     };
+  }
+
+  // One query returns the like count, "did I like it" and the owner's username, so a remote
+  // database is not asked again for every card. Its first parameter is the client hash.
+  _select(tail, params, clientId = '') {
+    return this.sql.all(`SELECT s.*, ${LIKES} AS likes,
+      EXISTS(SELECT 1 FROM likes m WHERE m.song_id = s.id AND m.client_hash = ?) AS liked,
+      (SELECT username FROM users u WHERE u.id = s.user_id) AS profile
+      FROM songs s ${tail}`, [clientId ? sha256(clientId) : '', ...params]);
   }
 
   async create(fields, userId = null) {
     const editToken = crypto.randomBytes(16).toString('hex');
     const id = crypto.randomUUID();
-    const createdAt = Date.now();
-    const tags = fields.tags || [];
-    this.db.prepare(`INSERT INTO songs (id, name, artist, link, story, mood, tags, author, created_at, token_hash, user_id)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(id, fields.name, fields.artist, fields.link, fields.story,
-      fields.mood || '', tags.join(','), fields.author, createdAt, sha256(editToken), userId);
-    return {
-      song: this._public({ id, ...fields, mood: fields.mood || '', tags: tags.join(','), created_at: createdAt, likes: 0, user_id: userId }, '', userId || ''),
-      editToken,
-    };
+    await this.sql.run(`INSERT INTO songs (id, name, artist, link, story, mood, tags, author, created_at, token_hash, user_id)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`, [id, fields.name, fields.artist, fields.link, fields.story,
+      fields.mood || '', (fields.tags || []).join(','), fields.author, Date.now(), sha256(editToken), userId]);
+    const [row] = await this._select('WHERE s.id = ?', [id]);
+    return { song: this._public(row, userId || ''), editToken };
   }
 
-  list({ q = '', sort = 'newest', page = 1, pageSize = 20, clientId = '', userId = '' } = {}) {
+  // user = a username: only songs shared by that account (its public profile).
+  async list({ q = '', sort = 'newest', page = 1, pageSize = 20, clientId = '', userId = '', user = '' } = {}) {
     const query = q.trim().toLowerCase();
     // Whole numbers only, with an upper bound: SQLite rejects fractional or huge LIMIT/OFFSET values.
     const size = Math.min(Math.max(Math.floor(Number(pageSize)) || 20, 1), 50);
@@ -152,6 +175,10 @@ class Store {
 
     const where = [VISIBLE];
     const params = [];
+    if (user) {
+      where.push('s.user_id = (SELECT id FROM users WHERE username = ? COLLATE NOCASE)');
+      params.push(user);
+    }
     if (query.startsWith('#')) {
       // "#rock" searches tags only (commas are the tag separator, so they cannot be part of a query).
       const tag = query.slice(1).replace(/,/g, '');
@@ -169,49 +196,51 @@ class Store {
       ? `${LIKES} DESC, s.created_at DESC`
       : 's.created_at DESC';
 
-    const total = this.db.prepare(`SELECT COUNT(*) AS n FROM songs s WHERE ${clause}`).get(...params).n;
-    const rows = this.db.prepare(`SELECT s.*, ${LIKES} AS likes FROM songs s WHERE ${clause}
-      ORDER BY ${order} LIMIT ? OFFSET ?`).all(...params, size, (current - 1) * size);
-    return { items: rows.map(r => this._public(r, clientId, userId)), total, page: current, pageSize: size };
+    const { n: total, hearts } = await this.sql.get(`SELECT COUNT(*) AS n,
+      COALESCE(SUM(${LIKES}), 0) AS hearts FROM songs s WHERE ${clause}`, params);
+    const rows = await this._select(`WHERE ${clause} ORDER BY ${order} LIMIT ? OFFSET ?`,
+      [...params, size, (current - 1) * size], clientId);
+    return { items: rows.map(r => this._public(r, userId)), total, hearts, page: current, pageSize: size };
   }
 
   // One visible song per UTC day, the same for everyone. Ordering by id keeps the pick stable all day.
-  songOfTheDay(date = new Date(), clientId = '', userId = '') {
-    const rows = this.db.prepare(`SELECT s.*, ${LIKES} AS likes FROM songs s WHERE ${VISIBLE} ORDER BY s.id`).all();
-    if (!rows.length) return null;
+  async songOfTheDay(date = new Date(), clientId = '', userId = '') {
+    const { n } = await this.sql.get(`SELECT COUNT(*) AS n FROM songs s WHERE ${VISIBLE}`);
+    if (!n) return null;
     const day = Math.floor(date.getTime() / 86_400_000);
-    return this._public(rows[day % rows.length], clientId, userId);
+    const [row] = await this._select(`WHERE ${VISIBLE} ORDER BY s.id LIMIT 1 OFFSET ?`, [day % n], clientId);
+    return row ? this._public(row, userId) : null;
   }
 
-  _visibleRow(id) {
-    return this.db.prepare(`SELECT s.*, ${LIKES} AS likes FROM songs s WHERE s.id = ? AND ${VISIBLE}`).get(id) || null;
-  }
-
-  get(id) {
-    return this._visibleRow(id);
+  async get(id, clientId = '') {
+    return (await this._select(`WHERE s.id = ? AND ${VISIBLE}`, [id], clientId))[0] || null;
   }
 
   // Allowed with the song's edit token, or when signed in as the account that shared it.
   async remove(id, editToken, userId = '') {
-    const row = this.db.prepare('SELECT token_hash, user_id FROM songs WHERE id = ?').get(id);
+    const row = await this.sql.get('SELECT token_hash, user_id FROM songs WHERE id = ?', [id]);
     if (!row) return 'not_found';
     const byOwner = !!userId && row.user_id === userId;
     if (!byOwner && (!editToken || sha256(editToken) !== row.token_hash)) return 'forbidden';
-    this.db.prepare('DELETE FROM songs WHERE id = ?').run(id);
+    // Deleted explicitly: cascades depend on a per-connection setting that HTTP requests do not keep.
+    for (const table of ['likes', 'reports', 'comments']) {
+      await this.sql.run(`DELETE FROM ${table} WHERE song_id = ?`, [id]);
+    }
+    await this.sql.run('DELETE FROM songs WHERE id = ?', [id]);
     return 'ok';
   }
 
   async toggleLike(id, clientId, userId = '') {
-    if (!this._visibleRow(id)) return null;
+    if (!await this.get(id)) return null;
     const h = sha256(clientId);
-    const removed = this.db.prepare('DELETE FROM likes WHERE song_id = ? AND client_hash = ?').run(id, h);
-    if (!removed.changes) this.db.prepare('INSERT INTO likes (song_id, client_hash) VALUES (?, ?)').run(id, h);
-    return this._public(this._visibleRow(id), clientId, userId);
+    const removed = await this.sql.run('DELETE FROM likes WHERE song_id = ? AND client_hash = ?', [id, h]);
+    if (!removed.changes) await this.sql.run('INSERT OR IGNORE INTO likes (song_id, client_hash) VALUES (?, ?)', [id, h]);
+    return this._public(await this.get(id, clientId), userId);
   }
 
   async report(id, clientId) {
-    if (!this._visibleRow(id)) return false;
-    this.db.prepare('INSERT OR IGNORE INTO reports (song_id, client_hash) VALUES (?, ?)').run(id, sha256(clientId));
+    if (!await this.get(id)) return false;
+    await this.sql.run('INSERT OR IGNORE INTO reports (song_id, client_hash) VALUES (?, ?)', [id, sha256(clientId)]);
     return true;
   }
 
@@ -222,39 +251,39 @@ class Store {
     return { id: row.id, songId: row.song_id, author: row.author, body: row.body, createdAt: row.created_at, ownedByMe: mine };
   }
 
-  listComments(songId, { clientId = '', userId = '' } = {}) {
-    if (!this._visibleRow(songId)) return null;
-    const rows = this.db.prepare('SELECT * FROM comments WHERE song_id = ? ORDER BY created_at, rowid').all(songId);
+  async listComments(songId, { clientId = '', userId = '' } = {}) {
+    if (!await this.get(songId)) return null;
+    const rows = await this.sql.all('SELECT * FROM comments WHERE song_id = ? ORDER BY created_at, rowid', [songId]);
     return { items: rows.map(r => this._publicComment(r, clientId, userId)), total: rows.length };
   }
 
-  addComment(songId, { author, body }, clientId = '', userId = null) {
-    if (!this._visibleRow(songId)) return null;
+  async addComment(songId, { author, body }, clientId = '', userId = null) {
+    if (!await this.get(songId)) return null;
     const row = { id: crypto.randomUUID(), song_id: songId, author, body, created_at: Date.now(),
       user_id: userId, client_hash: clientId ? sha256(clientId) : '' };
-    this.db.prepare(`INSERT INTO comments (id, song_id, author, body, created_at, user_id, client_hash)
-      VALUES (?,?,?,?,?,?,?)`).run(row.id, row.song_id, row.author, row.body, row.created_at, row.user_id, row.client_hash);
+    await this.sql.run(`INSERT INTO comments (id, song_id, author, body, created_at, user_id, client_hash)
+      VALUES (?,?,?,?,?,?,?)`, [row.id, row.song_id, row.author, row.body, row.created_at, row.user_id, row.client_hash]);
     return this._publicComment(row, clientId, userId || '');
   }
 
   // Allowed for the comment's writer (same browser or account) or the owner of the song.
-  removeComment(songId, commentId, clientId = '', userId = '') {
-    const row = this.db.prepare(`SELECT c.*, s.user_id AS song_user_id, s.token_hash AS song_token
-      FROM comments c JOIN songs s ON s.id = c.song_id WHERE c.id = ? AND c.song_id = ?`).get(commentId, songId);
+  async removeComment(songId, commentId, clientId = '', userId = '') {
+    const row = await this.sql.get(`SELECT c.*, s.user_id AS song_user_id
+      FROM comments c JOIN songs s ON s.id = c.song_id WHERE c.id = ? AND c.song_id = ?`, [commentId, songId]);
     if (!row) return 'not_found';
     const writer = (!!userId && row.user_id === userId) || (!!clientId && row.client_hash === sha256(clientId));
     const songOwner = !!userId && row.song_user_id === userId;
     if (!writer && !songOwner) return 'forbidden';
-    this.db.prepare('DELETE FROM comments WHERE id = ?').run(commentId);
+    await this.sql.run('DELETE FROM comments WHERE id = ?', [commentId]);
     return 'ok';
   }
 
   // Returns the new user, or null when the username is taken (case-insensitive).
-  createUser(username, passwordHash) {
+  async createUser(username, passwordHash) {
     const user = { id: crypto.randomUUID(), username, createdAt: Date.now() };
     try {
-      this.db.prepare('INSERT INTO users (id, username, password_hash, created_at) VALUES (?,?,?,?)')
-        .run(user.id, username, passwordHash, user.createdAt);
+      await this.sql.run('INSERT INTO users (id, username, password_hash, created_at) VALUES (?,?,?,?)',
+        [user.id, username, passwordHash, user.createdAt]);
     } catch (err) {
       if (/UNIQUE/i.test(err.message)) return null;
       throw err;
@@ -263,16 +292,16 @@ class Store {
   }
 
   findUserByName(username) {
-    return this.db.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE').get(username) || null;
+    return this.sql.get('SELECT * FROM users WHERE username = ? COLLATE NOCASE', [username]);
   }
 
-  findUserById(id) {
-    const r = this.db.prepare('SELECT id, username, created_at FROM users WHERE id = ?').get(id);
+  async findUserById(id) {
+    const r = await this.sql.get('SELECT id, username, created_at FROM users WHERE id = ?', [id]);
     return r ? { id: r.id, username: r.username, createdAt: r.created_at } : null;
   }
 
   close() {
-    this.db.close();
+    this.sql.close();
   }
 }
 
