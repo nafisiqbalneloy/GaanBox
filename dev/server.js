@@ -28,11 +28,7 @@ function createServer() {
 }
 
 if (require.main === module) {
-  process.env.DATA_FILE ||= path.join(root, 'data', 'gaanbaksho.db');
-  if (!process.env.BOX_PASSWORD) {
-    process.env.BOX_PASSWORD = 'gaanbaksho';
-    console.log('BOX_PASSWORD not set, using "gaanbaksho" for this local run');
-  }
+  process.env.BOX_FILE ||= path.join(root, 'data', 'box.json');
   const port = Number(process.env.PORT) || 3000;
   createServer().listen(port, () => console.log(`http://localhost:${port}`));
 }
