@@ -109,6 +109,21 @@ test('nothing that identifies the sender is stored', () => withBox(async call =>
   assert.deepEqual(Object.keys(saved).sort(), ['artist', 'color', 'createdAt', 'heard', 'id', 'kept', 'link', 'story', 'title']);
 }));
 
+test('a change made by another server instance is not overwritten', async () => {
+  const file = box.localFile();
+  let meddled = false;
+  box.use({ read: () => file.read(), async write(text, tag) {
+    if (!meddled) {
+      meddled = true;
+      await file.write(JSON.stringify({ songs: [{ id: 'theirs' }] }), tag);
+    }
+    return file.write(text, tag);
+  } });
+  await box.update(b => { b.songs.push({ id: 'ours' }); });
+  assert.deepEqual((await box.read()).songs.map(s => s.id), ['theirs', 'ours']);
+  assert.equal(box.strong('W/"abc"'), '"abc"');
+});
+
 test('links', async () => {
   assert.equal(cleanLink('youtu.be/dQw4w9WgXcQ'), 'https://youtu.be/dQw4w9WgXcQ');
   assert.equal(cleanLink(''), '');
