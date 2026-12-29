@@ -1,6 +1,7 @@
-import { makeRecord, makeSleeve, print, turntable, go, clear, wait, ask } from './record.mjs';
+import { makeRecord, makeSleeve, print, turntable, go, clear, wait, ask, fillLines } from './record.mjs';
 import { embedFor } from './links.mjs';
 
+const { box, who } = document.body.dataset;
 const $ = id => document.getElementById(id);
 const form = $('form');
 const field = form.elements;
@@ -53,7 +54,7 @@ form.addEventListener('submit', async event => {
   button.disabled = true;
   say();
   try {
-    await ask('POST', '/api/songs', Object.fromEntries(new FormData(form)));
+    await ask('POST', `/api/songs?box=${box}`, Object.fromEntries(new FormData(form)));
   } catch (err) {
     button.disabled = false;
     return say(err.message, true);
@@ -62,7 +63,7 @@ form.addEventListener('submit', async event => {
   given += 1;
   const song = typed();
   $('done-text').textContent = given === 1
-    ? `“${song.title}” is mine now, story and all. If you have another, leave that too.`
+    ? `“${song.title}” is in ${who}’s box now, story and all. If you have another, leave that too.`
     : `That makes ${given} from you, counting “${song.title}”. Keep going if you like.`;
   $('page').classList.add('away', 'dropping');
   $('head').hidden = true;
@@ -118,6 +119,7 @@ $('again').addEventListener('click', async () => {
   pack.querySelector('.sleeve')?.remove();
   clear(pack, inside, front);
   pack.style.visibility = '';
+  fillLines($('head'));
   reprint();
   // A fresh record rolls in from the left, turning as far as it travels.
   const r = pack.getBoundingClientRect();
@@ -132,5 +134,6 @@ $('again').addEventListener('click', async () => {
 });
 
 reprint();
-document.fonts.ready.then(reprint);
+fillLines($('head'));
+document.fonts.ready.then(() => { reprint(); fillLines($('head')); });
 deck.spin();

@@ -33,6 +33,28 @@
     }
   ],
   "regions": [
-    "bom1"
+    "sin1"
+  ],
+  "functions": {
+    "api/page.js": {
+      "includeFiles": "pages/**"
+    }
+  },
+  "redirects": [
+    {
+      "source": "/baksho",
+      "destination": "/?old=1",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/:name([A-Za-z0-9_-]{3,40})/box",
+      "destination": "/api/page?side=owner&name=:name"
+    },
+    {
+      "source": "/:name([A-Za-z0-9_-]{3,40})",
+      "destination": "/api/page?name=:name"
+    }
   ]
 }

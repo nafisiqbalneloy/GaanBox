@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>গানবাক্স</title>
-  <meta name="description" content="Leave me a song and the story behind it. No name needed.">
+  <meta name="description" content="Make a box and send its link around. People drop in songs and the stories behind them, without a name.">
   <meta name="theme-color" content="#e2a62e">
-  <meta property="og:title" content="I collect songs. Leave me one of yours.">
-  <meta property="og:description" content="A song, and the story behind it. No name needed.">
+  <meta property="og:title" content="Ask for a song, get the story behind it">
+  <meta property="og:description" content="Make a box, send its link, and see what people drop in.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="__ORIGIN__/">
-  <meta property="og:image" content="__ORIGIN__/img/og.png">
+  <meta property="og:image" content="__ORIGIN__/img/og-home.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -18,7 +18,7 @@
   <link rel="preload" href="/fonts/anek-bengali.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/visitor.css">
-  <script type="module" src="/js/visitor.mjs"></script>
+  <script type="module" src="/js/home.mjs"></script>
 </head>
 <body>
   <main class="page" id="page">
@@ -30,36 +30,22 @@
 
     <div class="ask">
       <header class="head" id="head">
-        <h1><span class="l1">I collect songs</span> <span class="l2">leave me one of yours</span></h1>
-        <p class="lead">Pick one with a story behind it. I won’t know who it came from.</p>
+        <h1><span class="line">Ask for a song</span> <span class="line tight">get the story behind it</span></h1>
+        <p class="lead"><span id="lead">Make a box and send its link to anyone. They drop in songs and what they mean to them. You won’t know who sent which.</span></p>
       </header>
 
-      <form class="chit" id="form" novalidate>
-        <div class="row"><label for="title">Song</label><input id="title" name="title" maxlength="120" autocomplete="off" placeholder="What it’s called"></div>
-        <div class="row"><label for="artist">Singer</label><input id="artist" name="artist" maxlength="120" autocomplete="off" placeholder="If you remember"></div>
-        <div class="row"><label for="link">Link</label><input id="link" name="link" type="text" inputmode="url" maxlength="500" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="YouTube or Spotify, if any"></div>
-        <div class="story"><label for="story">The story</label><textarea id="story" name="story" rows="4" maxlength="2000" placeholder="Where did you first hear it? Who does it bring back?"></textarea></div>
-        <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <form class="chit make" id="form" novalidate>
+        <div class="row"><label for="name">Name</label><input id="name" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="yours, or anything"></div>
+        <div class="row"><label for="key">Key</label><input id="key" type="password" maxlength="200" autocomplete="new-password" placeholder="8 characters or more"></div>
+        <p class="address" id="address"></p>
         <p class="note" id="note" role="status"></p>
         <div class="below">
-          <fieldset class="colors"><legend>Label colour</legend><div>
-            <input type="radio" name="color" value="lal" data-color="lal" aria-label="Red" checked>
-            <input type="radio" name="color" value="shobuj" data-color="shobuj" aria-label="Green">
-            <input type="radio" name="color" value="neel" data-color="neel" aria-label="Blue">
-            <input type="radio" name="color" value="jaam" data-color="jaam" aria-label="Plum">
-            <input type="radio" name="color" value="holud" data-color="holud" aria-label="Yellow">
-          </div></fieldset>
-          <button class="btn send" id="send">Drop it in</button>
+          <button class="text-btn" type="button" id="other">I already have a box</button>
+          <button class="btn send" id="send">Make my box</button>
         </div>
       </form>
 
-      <section class="done" id="done" hidden>
-        <h2 id="done-title" tabindex="-1">It’s in the box</h2>
-        <p id="done-text"></p>
-        <button class="btn send" id="again" type="button">Leave another</button>
-      </section>
-
-      <footer class="foot"><a href="/baksho">This is my box</a></footer>
+      <footer class="foot" id="foot"></footer>
     </div>
   </main>
 </body>

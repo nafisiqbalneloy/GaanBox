@@ -20,8 +20,8 @@ body { background: var(--shorshe); color: var(--botol); }
 .ask { container-type: inline-size; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 2rem 0 1.5rem; }
 h1 { font-family: var(--wood); font-weight: 800; white-space: nowrap; }
 h1 span { display: block; }
-h1 .l1 { font-size: 12.7cqi; line-height: 1.02; font-stretch: 125%; }
-h1 .l2 { font-size: 13.95cqi; line-height: 1.06; font-stretch: 75%; }
+h1 .line { width: max-content; font-stretch: 125%; line-height: 1.03; font-size: 9cqi; }
+h1 .line.tight { font-stretch: 75%; line-height: 1.07; }
 .lead { margin: .5rem 0 1.4rem; font-size: 1.2rem; max-width: 34em; text-wrap: pretty; }
 
 .row { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); align-items: baseline; }
@@ -59,7 +59,11 @@ textarea:focus { outline: 0; background-image: repeating-linear-gradient(transpa
 .done h2 { font: 800 15cqi/1.12 var(--wood); font-stretch: 100%; outline: 0; }
 .done p { font-size: 1.3rem; margin: .8rem 0 1.6rem; max-width: 26em; overflow-wrap: anywhere; }
 
-.foot { margin-top: 1.2rem; font-size: 1rem; }
+.foot { margin-top: 1.2rem; font-size: 1rem; display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; }
+.address { font-size: 1rem; margin: .7rem 0 0; overflow-wrap: anywhere; }
+.address b { font: 700 1rem/1.4 var(--wood); }
+.make .note { margin-top: .9rem; min-height: 3.2rem; }
+.make .below { align-items: center; margin-top: .3rem; }
 .dropping .foot { visibility: hidden; }
 
 @media (max-width: 860px) {
