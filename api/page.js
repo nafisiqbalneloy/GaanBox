@@ -26,6 +26,7 @@ module.exports = async (req, res) => {
     // Names are a-z, 0-9 and dashes only, so they are safe to put in the page as they are.
     res.end(files[page].replaceAll('__ORIGIN__', originOf(req)).replaceAll('__NAME__', name).replaceAll('__WHO__', boxes.shown(name)));
   };
+  if (asked.toLowerCase() === 'example') return send(200, 'owner', 'example', 'public, max-age=0, s-maxage=3600'); // needs no database
   try {
     const box = await boxes.find(asked);
     if (!box) return send(404, 'nobody', '', 'no-store');

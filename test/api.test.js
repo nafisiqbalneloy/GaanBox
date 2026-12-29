@@ -88,7 +88,7 @@ test('names: taken, reserved and malformed', () => withSite(async browser => {
   const call = browser();
   assert.equal((await makeBox(call, 'neloy')).status, 200);
   assert.equal((await makeBox(browser(), 'NELOY', 'someone-else')).status, 409);
-  for (const bad of ['api', 'baksho']) assert.equal((await makeBox(call, bad)).status, 409, bad);
+  for (const bad of ['api', 'baksho', 'example']) assert.equal((await makeBox(call, bad)).status, 409, bad);
   for (const bad of ['ab', '', '-abc', 'a'.repeat(25), 'নেলয়', '<b>', null]) assert.equal((await makeBox(call, bad)).status, 400, String(bad));
   assert.equal((await makeBox(browser(), 'short-key', 'short')).status, 400);
 }));
@@ -145,6 +145,7 @@ test('pages', () => withSite(async browser => {
   assert.equal((await call('GET', '/neloy-khan/box')).status, 200);
   assert.deepEqual([(await call('GET', '/Neloy-Khan')).status, (await call('GET', '/Neloy-Khan')).location], [308, '/neloy-khan']);
   assert.equal((await call('GET', '/nobody')).status, 404);
+  assert.match((await call('GET', '/example')).text, /data-box="example"/);
   assert.equal((await call('GET', '/')).status, 200);
 }));
 
