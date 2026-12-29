@@ -125,6 +125,10 @@ test('a change made by another server instance is not overwritten', async () => 
 });
 
 test('links', async () => {
+  const { tidy } = require('../api/link');
+  assert.equal(tidy('Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)'), 'Rick Astley - Never Gonna Give You Up');
+  assert.equal(tidy('(Official Video)'), '(Official Video)');
+  assert.equal(tidy('Ami Banglay (Live at Dhaka)'), 'Ami Banglay (Live at Dhaka)');
   assert.equal(cleanLink('youtu.be/dQw4w9WgXcQ'), 'https://youtu.be/dQw4w9WgXcQ');
   assert.equal(cleanLink(''), '');
   assert.equal(cleanLink('data:text/html,x'), null);
