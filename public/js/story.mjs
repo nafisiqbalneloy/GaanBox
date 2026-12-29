@@ -15,6 +15,7 @@ const serif = size => `${size}px Tiro, serif`;
 
 const LEFT = 80;
 const WIDE = W - LEFT * 2;
+const TICKET = 168; // height, whole punch holes
 
 const picture = src => new Promise((yes, no) => { const img = new Image(); img.onload = () => yes(img); img.onerror = no; img.src = src; });
 
@@ -48,7 +49,7 @@ async function start(ground, words) {
 
 /** A ticket with the address on it: the Link sticker goes over it, and it still reads without one. */
 function ticket(c, address, top, paper, ground) {
-  const tall = 144;
+  const tall = TICKET;
   c.fillStyle = paper;
   c.fillRect(LEFT, top, WIDE, tall);
   c.fillStyle = ground;
@@ -57,8 +58,10 @@ function ticket(c, address, top, paper, ground) {
   }
   c.fillStyle = INK;
   c.textAlign = 'center';
-  const size = fit(c, address, WIDE - 90, 62, ['normal', 'condensed']);
-  c.fillText(address, W / 2, top + tall / 2 + size * .3);
+  c.font = serif(38);
+  c.fillText('Leave me a song here', W / 2, top + 60);
+  const size = fit(c, address, WIDE - 90, 60, ['normal', 'condensed']);
+  c.fillText(address, W / 2, top + 106 + size * .3);
   return top + tall;
 }
 
@@ -111,7 +114,7 @@ function record(c, vinyl, { cy, r, color, when, title, line }) {
 
 /** Asks people for a song: goes on the story with the link to the box. */
 export async function drawInvite({ who, address }) {
-  const { canvas, c, vinyl } = await start(MUSTARD, `${who} ${address} Give me a song and the story behind it`);
+  const { canvas, c, vinyl } = await start(MUSTARD, `${who} ${address} Give me a song and the story behind it. Leave me a song here I won’t know who it came from.`);
   // Instagram covers roughly the top 250 px with its own buttons, so the words start below that.
   c.fillStyle = INK;
   let y = 290;
@@ -153,11 +156,11 @@ function wrap(c, text, width) {
 /** One song somebody left, with its story, on the paper it came in on. */
 export async function drawSong({ song, address }) {
   const { title, artist, story } = song;
-  const { canvas, c, vinyl } = await start(INK, `${address} ${title} ${artist} ${story}… Someone left this in my box. Leave me one too.`);
+  const { canvas, c, vinyl } = await start(INK, `${address} ${title} ${artist} ${story}… Someone left this in my box. Leave me a song here`);
   const x = LEFT + 66;
   const width = WIDE - 66 - 54;
   const floor = 1550;           // the ticket ends here; Instagram's reply bar starts not far below
-  const most = floor - 144 - 36 - 520; // the tallest the paper may get
+  const most = floor - TICKET - 36 - 496; // the tallest the paper may get
 
   let size = 104;
   let name;
@@ -179,7 +182,7 @@ export async function drawSong({ song, address }) {
   }
   while (head + lines.length * step + 60 < 440) lines.push(''); // short notes keep some empty lines, and cover the record
   const tall = Math.ceil((head + lines.length * step + 60) / 36) * 36; // whole punch holes
-  const top = Math.min(floor - 144 - 36 - tall, 860);
+  const top = Math.min(floor - TICKET - 36 - tall, 860);
 
   record(c, vinyl, { cy: top - 70, r: 500, color: song.color, when: song.createdAt, title: '', line: '' });
 
@@ -214,6 +217,6 @@ export async function drawSong({ song, address }) {
   const end = ticket(c, address, top + tall + 36, MUSTARD, INK);
   c.fillStyle = PAPER;
   c.font = serif(42);
-  c.fillText('Someone left this in my box. Leave me one too.', W / 2, end + 74);
+  c.fillText('Someone left this in my box.', W / 2, end + 74);
   return canvas;
 }

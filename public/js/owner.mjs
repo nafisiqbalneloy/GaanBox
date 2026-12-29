@@ -79,8 +79,22 @@ $('close').addEventListener('click', async () => { await tell('DELETE', `/api/ke
 
 const link = `${location.origin}/${box}`;
 let picture = null; // the story picture as a file, once drawn
-const copy = () => navigator.clipboard.writeText(link);
-const canSend = () => { try { return !!picture && navigator.canShare({ files: [picture] }); } catch (_) { return false; } };
+const phone = matchMedia('(pointer: coarse)');
+const canSend = () => { try { return phone.matches && !!picture && navigator.canShare({ files: [picture] }); } catch (_) { return false; } };
+
+/** Copies the link and says whether it really happened. */
+async function copy() {
+  try { await navigator.clipboard.writeText(link); return true; } catch (_) { /* try the old way */ }
+  const field = make('textarea');
+  field.value = link;
+  field.readOnly = true;
+  $('sharing').append(field); // the rest of the page is inert while the sheet is open
+  field.select();
+  let done = false;
+  try { done = document.execCommand('copy'); } catch (_) { /* said below */ }
+  field.remove();
+  return done;
+}
 
 async function sharePicture(drawing, name) {
   picture = null;
@@ -88,6 +102,7 @@ async function sharePicture(drawing, name) {
   $('sharing-note').textContent = '';
   $('step-picture').textContent = 'Drawing the picture…';
   $('send-picture').disabled = true;
+  delete $('send-picture').dataset.warned;
   $('sharing').showModal();
   try {
     const canvas = await drawing;
@@ -95,30 +110,45 @@ async function sharePicture(drawing, name) {
     picture = new File([blob], `${name}.jpg`, { type: 'image/jpeg' });
     $('picture').src = canvas.toDataURL('image/jpeg', .92);
     const sends = canSend();
-    $('send-picture').textContent = sends ? 'Share picture' : 'Save picture';
-    $('step-picture').textContent = sends ? 'Share the picture and choose Instagram, then Story.' : 'Save the picture, then add it to your story from your phone.';
+    $('send-picture').textContent = sends ? 'Copy link and share' : 'Save picture';
+    $('step-picture').textContent = sends ? 'Tap the button, then choose Instagram and Story.' : 'Easiest from your phone: open your box there and share. Or save the picture and move it over.';
     $('send-picture').disabled = false;
   } catch (_) { $('sharing-note').textContent = 'The picture didn’t load. Close this and try again.'; }
 }
 $('share').addEventListener('click', () => sharePicture(drawInvite({ who: document.body.dataset.who, address }), `gaanbaksho-${box}`));
 $('tell').addEventListener('click', () => sharePicture(drawSong({ song: playing.song, address }), 'gaanbaksho-song'));
 $('send-picture').addEventListener('click', async () => {
-  const copied = copy().then(() => true, () => false); // first, while the tap still counts
-  if (canSend()) {
-    try { await navigator.share({ files: [picture] }); } catch (err) {
-      if (err.name !== 'AbortError') $('sharing-note').textContent = 'That didn’t open. Hold the picture to save it instead.';
-      return;
-    }
-  } else {
+  const button = $('send-picture');
+  if (!canSend()) {
     const a = make('a');
     a.href = $('picture').src;
     a.download = picture.name;
     a.click();
+    $('sharing-note').textContent = 'Picture saved.';
+    return;
   }
-  $('sharing-note').textContent = await copied ? 'Your link is copied, ready to paste.' : `Your link: ${address}`;
+  // The link comes first and is seen to be copied, so nobody has to come back for it.
+  button.disabled = true;
+  const copied = await copy();
+  $('sharing-note').textContent = copied ? 'Link copied, ready to paste.' : `Couldn’t copy the link. Hold it here to copy: ${address}`;
+  if (copied) {
+    button.textContent = 'Link copied';
+    await new Promise(done => setTimeout(done, 800));
+    button.textContent = 'Copy link and share';
+  }
+  button.disabled = false;
+  if (!copied && button.dataset.warned !== 'yes') { // let them copy by hand before leaving
+    button.dataset.warned = 'yes';
+    button.textContent = 'Share picture';
+    return;
+  }
+  try { await navigator.share({ files: [picture] }); } catch (err) {
+    if (err.name === 'NotAllowedError') { $('sharing-note').textContent = `${copied ? 'Link copied. ' : ''}Tap once more to open the share menu.`; button.textContent = 'Share picture'; }
+    else if (err.name !== 'AbortError') $('sharing-note').textContent = 'The share menu didn’t open. Hold the picture to save it, or open this page in Chrome or Safari.';
+  }
 });
 $('copy').addEventListener('click', async () => {
-  try { await copy(); $('sharing-note').textContent = 'Link copied.'; } catch (_) { $('sharing-note').textContent = link; }
+  $('sharing-note').textContent = await copy() ? 'Link copied.' : `Hold to copy: ${address}`;
 });
 $('sharing-close').addEventListener('click', () => $('sharing').close());
 $('sharing').addEventListener('click', e => { if (e.target === $('sharing')) $('sharing').close(); });
