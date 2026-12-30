@@ -83,7 +83,7 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 .player iframe { display: block; width: 100%; border: 0; aspect-ratio: 16 / 9; background: #000; }
 .player iframe.spotify { aspect-ratio: auto; height: 152px; background: none; }
 
-.letter { margin-top: 2.9rem; padding-top: 2rem; outline: 0; }
+.letter { overflow: clip; margin-top: 2.9rem; padding-top: 2rem; outline: 0; }
 .letter h2 { font: 800 1.9rem/1.2 var(--wood); font-stretch: 84%; overflow-wrap: anywhere; }
 .letter .story { margin: 1.2rem 0 1rem; font-size: 1.25rem; line-height: 2.1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: repeating-linear-gradient(transparent 0 calc(2.1rem - 1px), var(--rule) 0 2.1rem); }
 .when { font-size: 1rem; }
@@ -127,6 +127,8 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 .sharing h2 { font: 800 2.1rem/1.1 var(--wood); font-stretch: 84%; }
 .sharing ol { margin: 1rem 0 1.5rem; padding-left: 1.3rem; }
 .sharing li { padding-left: .3rem; margin-bottom: .5rem; line-height: 1.5; }
+.sharing ol:has(#step-link[hidden]) { list-style: none; padding: 0; } /* a single step needs no number */
+.sharing ol:has(#step-link[hidden]) li { padding: 0; }
 .sharing-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1rem; }
 .sharing .play:disabled { cursor: default; }
 textarea[readonly] { position: absolute; width: 1px; height: 1px; opacity: 0; font-size: 16px; }
@@ -139,12 +141,24 @@ textarea[readonly] { position: absolute; width: 1px; height: 1px; opacity: 0; fo
 }
 @media (max-width: 760px) {
   .shop { display: flex; flex-direction: column; align-items: stretch; gap: 2rem; }
-  .crate { --s: min(80cqi, 46svh); }
-  .tabs { width: calc(min(80cqi, 46svh) * 1.14); padding-left: calc(min(80cqi, 46svh) * .045); }
+  .dig, .listen { --s: min(70cqi, 38svh); }
+  .crate, .tabs, .deck { width: calc(var(--s) * 1.14); }
+  .crate { --s: inherit; }
+  .tabs { padding-left: calc(var(--s) * .045); }
+  .tabs button { padding: .5rem 1rem .25rem; }
+  .tabs button[aria-pressed="true"] { padding-top: .7rem; }
+  .deck { margin-inline: auto; }
+  /* With no records to play there is no use for a turntable. */
+  #room:has(#nothing:not([hidden])) .listen:not(:has(iframe)), #room:has(#nothing:not([hidden])) .hint { display: none; }
+  .hint { text-align: center; margin-inline: auto; font-size: 1.125rem; }
   .top { gap: .5rem; }
   .top h1 { font-size: 1.55rem; margin-right: auto; }
   .top p { order: 1; flex-basis: 100%; }
-  .top .ticket { padding-inline: .85rem; }
+  .top .ticket { padding-inline: .95rem; }
+  .ticket { height: 36px; font-size: 1rem; }
+  .dig-tools { gap: .7rem 1rem; margin-top: 1rem; }
+  .flip { height: 44px; }
+  .player { margin-top: 1.8rem; }
   .sharing .chit { grid-template-columns: 1fr; gap: 1.1rem; padding: 1.3rem 1.2rem 1.2rem 1.7rem; }
   .sharing img { width: auto; height: min(30dvh, 18rem); margin: 0 auto; }
   .sharing h2 { font-size: 1.7rem; }
@@ -153,6 +167,7 @@ textarea[readonly] { position: absolute; width: 1px; height: 1px; opacity: 0; fo
   #sharing-note { margin: .4rem 0 .1rem; }
   .listen { padding-top: .5rem; scroll-margin-top: .5rem; }
   .letter { order: 3; padding: 1.4rem 1.2rem 1.4rem 1.7rem; }
+  .letter .story { line-height: 30px; background: repeating-linear-gradient(transparent 0 29px, var(--rule) 0 30px); }
   .key { grid-template-columns: auto minmax(0, 1fr); }
   .key .btn { grid-column: 1 / -1; }
   .locked-box .box-front { height: calc(var(--w) * .85); }

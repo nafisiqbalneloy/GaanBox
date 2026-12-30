@@ -99,6 +99,12 @@ a { color: inherit; text-underline-offset: .22em; }
   mask: radial-gradient(circle at 0 9px, transparent 5px, #000 5.6px) 0 0 / 100% 18px;
 }
 
+/* A phone is held closer than a desk screen: everything measured in rem comes down together.
+   Fields stay at 16px or more, or iPhones zoom in when they are tapped. */
+@media (max-width: 760px) {
+  html { font-size: 90%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
