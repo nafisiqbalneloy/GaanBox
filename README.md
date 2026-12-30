@@ -1,38 +1,53 @@
+<div align="center">
+
 # গানবাক্স
 
-Ask people for a song and get the story behind it. Anyone can make a box, send its link around, and people drop in songs without giving a name. Only the box's owner can open it.
+**Ask for a song. Get the story behind it.**
 
-![The page people see: a record whose label prints the song as it is typed](docs/visitor.png)
+[**gaanbaksho.vercel.app**](https://gaanbaksho.vercel.app)
 
-| Address | What is there |
-| --- | --- |
-| `/` | Make a box: a name for its link and a key to open it |
-| `/<name>` | Where people drop songs. The record's label prints the song as they type; on sending, it slides into its sleeve and falls into the box |
-| `/<name>/box` | The owner's side: flip through the sleeves, pick a record (or let the box pick one blind), and it goes onto the turntable while its story opens beside it. It follows the YouTube player |
+<a href="https://gaanbaksho.vercel.app/example"><img src="docs/box.gif" alt="Flipping through the records in a box. One goes onto the turntable, its story opens beside it, and it gets a red KEPT stamp." width="100%"></a>
 
-![The owner's side: a crate of sleeves, a turntable and the story](docs/owner.png)
+</div>
 
-## How it is built
+<br>
 
-| Part | What |
-| --- | --- |
-| Pages | Plain HTML, CSS and JavaScript modules, no framework |
-| API | Vercel Functions in `api/` |
-| Database | Postgres ([Neon](https://neon.com), connected through Vercel's Storage tab); [PGlite](https://pglite.dev) while developing and in the tests |
-| Type | Anek Bangla and Tiro Bangla, self-hosted (SIL Open Font License) |
+Some songs belong to a person, a bus ride, one bad winter. People rarely tell you which.
 
-A song is stored as title, artist, link, story, label colour and time. Nothing about the sender is saved. Keys are stored only as salted hashes, so a lost key cannot be recovered. Each box signs its own sessions, and wrong keys are limited to 10 per address every 15 minutes.
+গানবাক্স (*gaan-baksho*, song box) is a way to ask. You make a box and send its link around. Friends drop in songs, each with the story behind it, and nobody has to say who they are. You open the box, pick a record, and read what somebody remembered while it plays.
 
-## Run it
+## How it goes
 
-```sh
-npm install
-npm run dev     # http://localhost:3000, needs Node 22 or newer
-npm test
-```
+1. **Make a box.** Pick a name and a key. You get a link like `gaanbaksho.vercel.app/yourname`.
+2. **Send the link.** Paste it in a chat, or put it on your Instagram story with the picture the site makes for you.
+3. **People leave songs.** No account and no name. They write a song and what it means to them.
+4. **Open your box.** Flip through the sleeves and play one, or let the box pick for you with your eyes closed.
 
-## Deploy on Vercel
+<img src="docs/drop.jpg" alt="The page where people leave a song. The record's label prints the song as they type it." width="100%">
 
-1. Import this repository in Vercel. `vercel.json` has the build settings.
-2. In the project's Storage tab, create a Neon database and connect it. That sets `DATABASE_URL`; the tables are made on first use.
-3. Redeploy.
+## The small things
+
+- The record's label prints the song while it is being typed, in the colour the sender picks.
+- When a song is sent, the record slides into its sleeve and drops into the box.
+- The turntable follows YouTube: pause the song and the record slows to a stop.
+- You can spin the record by hand. It has weight.
+- Keep a song and its story gets a red **KEPT** stamp.
+- Any song can go on your story, with the words that came with it.
+
+<img src="docs/phone.webp" alt="On a phone: leaving a song, the box, and two pictures for an Instagram story" width="100%">
+
+## What it keeps
+
+The song, the story, the colour of the label and the date. Nothing about who sent it. Only the key opens a box, and the site stores a scrambled copy of the key that can't be turned back, so keep yours somewhere safe.
+
+Want to see inside first? [Look through the example box.](https://gaanbaksho.vercel.app/example)
+
+<br>
+
+<div align="center">
+
+Developed by **Nafis Iqbal Neloy**
+
+[Instagram](https://www.instagram.com/neelfish/) &nbsp;&nbsp; [GitHub](https://github.com/nafisiqbalneloy)
+
+</div>

@@ -2,6 +2,8 @@
   "name": "gaanbaksho",
   "version": "3.0.0",
   "description": "গানবাক্স: an anonymous box people drop songs into, with the story behind each one",
+  "author": "Nafis Iqbal Neloy",
+  "homepage": "https://gaanbaksho.vercel.app",
   "private": true,
   "engines": {
     "node": "22.x"
