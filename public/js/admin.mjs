@@ -73,7 +73,7 @@ async function open() {
       $('key-label').textContent = 'New key';
       $('key').autocomplete = 'new-password';
       $('key-go').textContent = 'Set it';
-      if (!$('key-note').textContent) $('key-note').textContent = 'Choose your admin key, 12 characters or more. Only you will know it.';
+      if (!$('key-note').textContent) $('key-note').textContent = 'Choose your admin key, 8 characters or more. Only you will know it.';
     }
     $('key').focus();
     return;
