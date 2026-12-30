@@ -402,6 +402,19 @@ function load(song) {
   $('player').replaceChildren(node);
 }
 
+/** Some labels let their videos play on YouTube only. The record goes on turning; the song is one tap away. */
+function onlyThere(song) {
+  frame = null;
+  const slip = make('div', 'only');
+  const link = make('a', 'ticket');
+  link.href = song.link;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.append(make('span', '', 'Play it on YouTube'));
+  slip.append(make('p', '', 'The label only lets this one play on YouTube.'), link);
+  $('player').replaceChildren(slip);
+}
+
 function setOn(on) {
   if (!playing || playing.on === on) return;
   playing.on = on;
@@ -412,8 +425,9 @@ function setOn(on) {
 // The record follows the real player: it stops when the song is paused, and the needle moves in as it plays.
 addEventListener('message', e => {
   if (!frame || !playing || e.source !== frame.contentWindow || e.origin !== 'https://www.youtube.com') return;
-  let info;
-  try { ({ info } = JSON.parse(e.data)); } catch (_) { return; }
+  let event, info;
+  try { ({ event, info } = JSON.parse(e.data)); } catch (_) { return; }
+  if (event === 'onError') return onlyThere(playing.song);
   if (!info || typeof info !== 'object') return;
   if (info.duration) playing.length = info.duration;
   if (info.playerState === 1) setOn(true);

@@ -81,6 +81,8 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 
 .player { margin-top: 2.6rem; }
 .player iframe { display: block; width: 100%; border: 0; aspect-ratio: 16 / 9; background: #000; }
+.only { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.2rem; }
+.only p { flex: 1 1 11rem; text-wrap: balance; }
 .player iframe.spotify { aspect-ratio: auto; height: 152px; background: none; }
 
 .letter { overflow: clip; margin-top: 2.9rem; padding-top: 2rem; outline: 0; }
