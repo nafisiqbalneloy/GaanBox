@@ -96,8 +96,11 @@ async function copy() {
   return done;
 }
 
-async function sharePicture(drawing, name) {
+let withLink = true; // the box's picture needs the link pasted on it; a song's doesn't
+async function sharePicture(drawing, name, linked) {
   picture = null;
+  withLink = linked;
+  $('step-link').hidden = $('step-name').hidden = !linked;
   $('picture').removeAttribute('src');
   $('sharing-note').textContent = '';
   $('step-picture').textContent = 'Drawing the picture…';
@@ -110,7 +113,7 @@ async function sharePicture(drawing, name) {
     picture = new File([blob], `${name}.jpg`, { type: 'image/jpeg' });
     $('picture').src = canvas.toDataURL('image/jpeg', .92);
     const sends = canSend();
-    $('send-picture').textContent = sends ? 'Copy link and share' : 'Save picture';
+    $('send-picture').textContent = !sends ? 'Save picture' : linked ? 'Copy link and share' : 'Share picture';
     $('step-picture').textContent = sends ? 'Tap the button, then choose Instagram and Story.' : 'Easiest from your phone: open your box there and share. Or save the picture and move it over.';
     $('send-picture').disabled = false;
   } catch (_) { $('sharing-note').textContent = 'The picture didn’t load. Close this and try again.'; }
@@ -121,8 +124,21 @@ $('share').addEventListener('click', async () => {
   setTimeout(() => { $('share-word').textContent = 'Copy link'; }, 2200);
   toast('Link copied. Send it to someone.');
 });
-$('insta').addEventListener('click', () => sharePicture(drawInvite({ who: document.body.dataset.who }), `gaanbaksho-${box}`));
-$('tell').addEventListener('click', () => sharePicture(drawSong({ song: playing.song }), 'gaanbaksho-song'));
+$('insta').addEventListener('click', () => sharePicture(drawInvite({ who: document.body.dataset.who, address }), `gaanbaksho-${box}`, true));
+$('tell').addEventListener('click', () => sharePicture(drawSong({ song: playing.song }), 'gaanbaksho-song', false));
+/** The link comes first and is seen to be copied, so nobody has to come back for it. */
+async function copyFirst(button) {
+  button.disabled = true;
+  const copied = await copy();
+  $('sharing-note').textContent = copied ? 'Link copied, ready to paste.' : `Couldn’t copy the link. Hold it here to copy: ${address}`;
+  if (copied) {
+    button.textContent = 'Link copied';
+    await new Promise(done => setTimeout(done, 800));
+    button.textContent = 'Copy link and share';
+  }
+  button.disabled = false;
+  return copied;
+}
 $('send-picture').addEventListener('click', async () => {
   const button = $('send-picture');
   if (!canSend()) {
@@ -133,17 +149,8 @@ $('send-picture').addEventListener('click', async () => {
     $('sharing-note').textContent = 'Picture saved.';
     return;
   }
-  // The link comes first and is seen to be copied, so nobody has to come back for it.
-  button.disabled = true;
-  const copied = await copy();
-  $('sharing-note').textContent = copied ? 'Link copied, ready to paste.' : `Couldn’t copy the link. Hold it here to copy: ${address}`;
-  if (copied) {
-    button.textContent = 'Link copied';
-    await new Promise(done => setTimeout(done, 800));
-    button.textContent = 'Copy link and share';
-  }
-  button.disabled = false;
-  if (!copied && button.dataset.warned !== 'yes') { // let them copy by hand before leaving
+  const copied = withLink && await copyFirst(button);
+  if (withLink && !copied && button.dataset.warned !== 'yes') { // let them copy by hand before leaving
     button.dataset.warned = 'yes';
     button.textContent = 'Share picture';
     return;

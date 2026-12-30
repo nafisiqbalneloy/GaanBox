@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const { PGlite } = require('@electric-sql/pglite');
 const db = require('../lib/db');
 const boxes = require('../lib/boxes');
+const admin = require('../lib/admin');
+const crypto = require('node:crypto');
 const oldBox = require('../lib/old-box');
 const { cleanLink } = require('../lib/song');
 const { forget } = require('../lib/http');
@@ -189,3 +191,41 @@ test('links', async () => {
   assert.deepEqual(embedFor('https://open.spotify.com/intl-de/track/4uLU6hMCjMI75M1A2tKUQC?si=1'), { kind: 'spotify', id: 'track/4uLU6hMCjMI75M1A2tKUQC' });
   assert.equal(embedFor('https://example.com/song.mp3'), null);
 });
+
+test('the admin sets a key once, sees counts but no stories, and can delete a box', () => withSite(async browser => {
+  const code = 'one-time-code';
+  admin.use({ hash: crypto.createHash('sha256').update(code).digest('hex'), until: Date.now() + 60_000 });
+  const [me, other, neloy] = [browser(), browser(), browser()];
+  const ADMIN = 'shob-baksho-dekhi';
+  await makeBox(neloy, 'neloy');
+  await makeBox(neloy, 'empty');
+  await other('POST', '/api/songs?box=neloy', song({ title: 'Hidden title', story: 'Hidden story' }));
+
+  assert.match((await me('GET', '/admin')).text, /js\/admin\.mjs/);
+  assert.equal((await makeBox(other, 'admin')).status, 409);
+  assert.equal((await me('GET', '/api/admin')).status, 401);
+  assert.equal((await me('POST', '/api/admin', { password: ADMIN })).status, 403);
+  assert.equal((await me('POST', '/api/admin', { password: ADMIN, setup: 'guess' })).status, 403);
+  assert.equal((await me('POST', '/api/admin', { password: 'too-short', setup: code })).status, 400);
+  assert.equal((await me('POST', '/api/admin', { password: ADMIN, setup: code })).status, 200);
+  assert.equal((await other('POST', '/api/admin', { password: 'somebody-else-1', setup: code })).status, 403);
+  assert.equal((await other('POST', '/api/admin', { password: 'somebody-else-1' })).status, 401);
+  assert.equal((await neloy('GET', '/api/admin')).status, 401);
+  assert.equal((await neloy('DELETE', '/api/admin?box=neloy')).status, 401);
+
+  const seen = await me('GET', '/api/admin');
+  assert.deepEqual([seen.data.boxes, seen.data.songs, seen.data.newSongs], [2, 1, 1]);
+  assert.deepEqual(seen.data.list.map(b => [b.name, b.songs, b.lastSongAt > 0]).sort(), [['empty', 0, false], ['neloy', 1, true]]);
+  assert.ok(seen.data.bytes > 0);
+  assert.doesNotMatch(seen.text, /Hidden|hash|salt|secret/);
+
+  assert.equal((await me('GET', '/api/songs?box=neloy')).status, 401); // the admin key opens no box
+  assert.equal((await me('DELETE', '/api/admin?box=nobody-here')).status, 404);
+  assert.equal((await me('DELETE', '/api/admin?box=neloy')).status, 200);
+  assert.deepEqual((await me('GET', '/api/admin')).data.list.map(b => b.name), ['empty']);
+
+  assert.equal((await me('DELETE', '/api/admin')).status, 200);
+  assert.equal((await me('GET', '/api/admin')).status, 401);
+  assert.equal((await me('POST', '/api/admin', { password: ADMIN })).status, 200);
+  assert.equal((await me('GET', '/api/admin')).status, 200);
+}));

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const boxes = require('../lib/boxes');
 
-const files = Object.fromEntries(['visitor', 'owner', 'nobody'].map(f => [f, fs.readFileSync(path.join(__dirname, '..', 'pages', `${f}.html`), 'utf8')]));
+const files = Object.fromEntries(['visitor', 'owner', 'nobody', 'admin'].map(f => [f, fs.readFileSync(path.join(__dirname, '..', 'pages', `${f}.html`), 'utf8')]));
 
 function originOf(req) {
   if (process.env.VERCEL_ENV === 'production') return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
@@ -27,6 +27,7 @@ module.exports = async (req, res) => {
     res.end(files[page].replaceAll('__ORIGIN__', originOf(req)).replaceAll('__NAME__', name).replaceAll('__WHO__', boxes.shown(name)));
   };
   if (asked.toLowerCase() === 'example') return send(200, 'owner', 'example', 'public, max-age=0, s-maxage=3600'); // needs no database
+  if (asked.toLowerCase() === 'admin') return send(200, 'admin', '', 'no-store');
   try {
     const box = await boxes.find(asked);
     if (!box) return send(404, 'nobody', '', 'no-store');
