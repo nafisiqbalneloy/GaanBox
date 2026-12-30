@@ -3,7 +3,7 @@ import { make, day, ask } from './record.mjs';
 
 const $ = id => document.getElementById(id);
 const LIMIT = 1024 ** 3; // what Neon's free plan stores per project
-const setup = new URLSearchParams(location.hash.slice(1)).get('setup');
+let setup = new URLSearchParams(location.hash.slice(1)).get('setup');
 let data = null;
 let by = 'madeAt';
 
@@ -92,7 +92,18 @@ $('key-form').addEventListener('submit', async e => {
     $('key').value = '';
     if (setup) return location.replace('/admin'); // the link is used up
     await open();
-  } catch (err) { $('key-note').textContent = err.message; }
+  } catch (err) {
+    $('key-note').textContent = err.message;
+    if (setup && err.status === 403) { // the link is spent: go on as an ordinary visit
+      setup = null;
+      history.replaceState(null, '', '/admin');
+      $('key-label').textContent = 'Admin key';
+      $('key').autocomplete = 'current-password';
+      $('key').value = '';
+      $('key-go').textContent = 'Open';
+      $('key').focus();
+    }
+  }
   $('key-go').disabled = false;
 });
 $('tabs').addEventListener('click', e => {
