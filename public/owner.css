@@ -140,7 +140,7 @@ textarea[readonly] { position: absolute; width: 1px; height: 1px; opacity: 0; fo
   .dig { grid-row: span 2; }
 }
 @media (max-width: 760px) {
-  .shop { display: flex; flex-direction: column; align-items: stretch; gap: 2rem; }
+  .shop { display: flex; flex-direction: column; align-items: stretch; gap: 2.4rem; padding-top: 3.2rem; }
   .dig, .listen { --s: min(70cqi, 38svh); }
   .crate, .tabs, .deck { width: calc(var(--s) * 1.14); }
   .crate { --s: inherit; }
