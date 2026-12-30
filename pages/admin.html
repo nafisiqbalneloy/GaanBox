@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>All boxes, গানবাক্স</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#113d36">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/anek-bengali.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/owner.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script type="module" src="/js/admin.mjs"></script>
+</head>
+<body>
+  <main class="lock" id="lock" hidden>
+    <form id="key-form" class="locked-box">
+      <div class="box-inside"></div>
+      <div class="box-front"><span lang="bn">গানবাক্স</span></div>
+      <div class="key">
+        <label for="key" id="key-label">Admin key</label>
+        <input id="key" type="password" autocomplete="current-password">
+        <button class="btn" id="key-go">Open</button>
+      </div>
+      <p id="key-note" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="room" hidden>
+    <header class="top">
+      <h1 class="mark" lang="bn">গানবাক্স</h1>
+      <p id="sum"></p>
+    </header>
+    <main class="ledger">
+      <div class="tabs" id="tabs" role="group" aria-label="Order of the list">
+        <button data-by="madeAt" aria-pressed="true">Newest</button>
+        <button data-by="songs" aria-pressed="false">Most songs</button>
+        <button data-by="lastSongAt" aria-pressed="false">Last song</button>
+      </div>
+      <div class="chit sheet">
+        <label class="find"><span>Find a box</span> <input id="find" type="search" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+        <table>
+          <thead><tr><th>Box</th><th>Made</th><th class="num">Songs</th><th>Last song</th><th><span class="sr">Delete</span></th></tr></thead>
+          <tbody id="list"></tbody>
+        </table>
+        <p id="none" hidden></p>
+      </div>
+      <p class="room-left" id="space"></p>
+    </main>
+    <footer class="end"><button class="text-btn" id="close">Lock on this device</button></footer>
+  </div>
+  <p class="toast" id="toast" role="status"></p>
+</body>
+</html>
