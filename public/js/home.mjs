@@ -3,6 +3,22 @@ import { makeRecord, print, turntable, ask, fillLines, mine, make } from './reco
 const $ = id => document.getElementById(id);
 const record = makeRecord();
 $('pack').append(record);
+
+// The maker's name runs round the rim of the label, where the pressing plant's used to be.
+const NS = 'http://www.w3.org/2000/svg';
+const draw = (tag, attributes, inside) => {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+  if (inside) node.append(inside);
+  return node;
+};
+const rim = draw('svg', { viewBox: '0 0 200 200', class: 'label-rim' });
+rim.append(
+  draw('path', { id: 'rim', d: 'M 12.5 100 A 87.5 87.5 0 0 0 187.5 100', fill: 'none' }),
+  draw('text', { 'text-anchor': 'middle' }, draw('textPath', { href: '#rim', startOffset: '50%' }, 'Made by neelfish')),
+);
+record.querySelector('.label').append(rim);
+
 const deck = turntable(record);
 const clean = v => v.trim().toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, '');
 const shown = name => name.split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');

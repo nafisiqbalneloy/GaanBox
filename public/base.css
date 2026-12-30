@@ -37,7 +37,7 @@ a { color: inherit; text-underline-offset: .22em; }
 [data-color="holud"]  { --label: #e6b03c; --label-ink: #2a2410; --sleeve: #f0d484; --sleeve-ink: #7b3a10; }
 
 /* ---------- record ---------- */
-.record { position: relative; aspect-ratio: 1; border-radius: 50%; }
+.record { position: relative; aspect-ratio: 1; border-radius: 50%; overflow: clip; } /* clipped, or its turning corners stretch the page */
 .record-turn { position: absolute; inset: 0; border-radius: 50%; background: url("img/vinyl.webp") center / 100% 100%; will-change: transform; }
 .record.small .record-turn { background-image: url("img/vinyl-s.webp"); will-change: auto; }
 /* Light stays where the lamp is while the record turns under it. */
@@ -106,5 +106,5 @@ a { color: inherit; text-underline-offset: .22em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  *, *::before, *::after { transition: none !important; /* not a short one: text is measured right after it is resized */ animation-duration: .01ms !important; }
 }
