@@ -7,7 +7,7 @@ export const songs = [
     story: 'My mother hummed this while cooking and always said she didn’t know what it was. I found it twelve years later, in a taxi.' },
   { id: 'e3', title: 'Summer Wine', artist: 'Nancy Sinatra & Lee Hazlewood', link: 'https://youtu.be/Ib_eW9VSUwM', color: 'neel', createdAt: ago(4), heard: true, kept: true,
     story: 'It was on a cassette with no label. I was the only one in class who knew the words, and nobody ever asked.' },
-  { id: 'e4', title: 'About You', artist: 'The 1975', link: 'https://youtu.be/tGv7CUutzqU', color: 'shobuj', createdAt: ago(6), heard: false, kept: false,
+  { id: 'e4', title: 'About You', artist: 'The 1975', link: 'https://youtu.be/28Lj4qt3lCc', color: 'shobuj', createdAt: ago(6), heard: false, kept: false,
     story: 'One pair of earphones, two of us, the last bus home. You got off before it finished. I have never skipped it since.' },
   { id: 'e5', title: 'Ami Banglay Gaan Gai', artist: 'Pratul Mukhopadhyay', link: '', color: 'jaam', createdAt: ago(9), heard: true, kept: false,
     story: 'Last day of school. The whole class, out of tune. We have never all been in one place since.' },
