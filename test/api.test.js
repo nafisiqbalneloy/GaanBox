@@ -206,7 +206,7 @@ test('the admin sets a key once, sees counts but no stories, and can delete a bo
   assert.equal((await me('GET', '/api/admin')).status, 401);
   assert.equal((await me('POST', '/api/admin', { password: ADMIN })).status, 403);
   assert.equal((await me('POST', '/api/admin', { password: ADMIN, setup: 'guess' })).status, 403);
-  assert.equal((await me('POST', '/api/admin', { password: 'too-short', setup: code })).status, 400);
+  assert.equal((await me('POST', '/api/admin', { password: '7-chars', setup: code })).status, 400);
   assert.equal((await me('POST', '/api/admin', { password: ADMIN, setup: code })).status, 200);
   assert.equal((await other('POST', '/api/admin', { password: 'somebody-else-1', setup: code })).status, 403);
   assert.equal((await other('POST', '/api/admin', { password: 'somebody-else-1' })).status, 401);
