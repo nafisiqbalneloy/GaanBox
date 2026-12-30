@@ -106,7 +106,7 @@ textarea:focus { outline: 0; background-image: repeating-linear-gradient(transpa
   .under .foot { order: 0; padding: 0; }
   .maker { --thread: 20px; margin-right: .9rem; padding: 23px 1.2rem .4rem; }
   .maker b { font-size: 1.35rem; }
-  .away .stage { height: calc(var(--d) * 1.12); margin-top: 1.2rem; }
+  .away .stage { height: calc(var(--d) * 1.12); margin-top: 1.2rem; clip-path: inset(-100vh -100vw 0); } /* the sleeve is taller than the box; it mustn't come out underneath */
   .chit { padding: 1.2rem 1.1rem 1.4rem 1.6rem; }
   .row { grid-template-columns: 4.6rem minmax(0, 1fr); }
   .row input { padding: .4rem 0 .2rem; }
