@@ -60,6 +60,28 @@ textarea:focus { outline: 0; background-image: repeating-linear-gradient(transpa
 .done p { font-size: 1.3rem; margin: .8rem 0 1.6rem; max-width: 26em; overflow-wrap: anywhere; }
 
 .foot { margin-top: 1.2rem; font-size: 1rem; display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; }
+
+/* ---------- the maker's tag, hung from the slip by a thread ---------- */
+.label-rim { position: absolute; inset: 0; width: 100%; height: 100%; }
+.label-rim text { font: 700 11.5px var(--wood); letter-spacing: .06em; fill: currentColor; }
+.under { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; }
+.maker {
+  --thread: 26px;
+  position: relative; flex: none; display: grid; justify-items: center; margin: var(--thread) 1.6rem 0 0; padding: 25px 1.35rem .5rem;
+  text-decoration: none; color: var(--botol); rotate: -3deg; transform-origin: 50% calc(var(--thread) * -1);
+  filter: drop-shadow(0 2px 2px rgb(70 38 0 / .3));
+}
+.maker::before { /* clipped corners and a punched hole */
+  content: ""; position: absolute; inset: 0; z-index: -1; background: #f4f0dc;
+  clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 0 100%, 0 15px);
+  -webkit-mask: radial-gradient(circle at 50% 13px, #0000 4.5px, #000 5px); mask: radial-gradient(circle at 50% 13px, #0000 4.5px, #000 5px);
+}
+.maker::after { content: ""; position: absolute; left: calc(50% - 1px); top: calc(var(--thread) * -1); width: 2px; height: calc(var(--thread) + 11px); background: var(--shidur); }
+.maker span { font-size: .95rem; line-height: 1.2; }
+.maker b { font: 800 1.5rem/1.15 var(--wood); font-stretch: 112%; color: var(--shidur-2); }
+.maker:hover, .maker:focus-visible { animation: swing 1.5s ease-in-out; }
+@keyframes swing { 20% { transform: rotate(9deg); } 42% { transform: rotate(-6deg); } 64% { transform: rotate(4deg); } 82% { transform: rotate(-2deg); } }
+
 .address { font-size: 1rem; margin: .7rem 0 0; overflow-wrap: anywhere; }
 .address b { font: 700 1rem/1.4 var(--wood); }
 .make .note { margin-top: .9rem; min-height: 3.2rem; }
@@ -78,7 +100,10 @@ textarea:focus { outline: 0; background-image: repeating-linear-gradient(transpa
   .pack { top: 0; translate: none; right: calc(50% - var(--d) / 2); }
   .ask > form { order: 3; position: relative; z-index: 4; }
   .done { order: 3; padding: 1.6rem 0 2rem; }
-  .foot { order: 4; padding-bottom: 1.5rem; }
+  .foot, .under { order: 4; padding-bottom: 1.5rem; }
+  .under .foot { order: 0; padding: 0; }
+  .maker { --thread: 20px; margin-right: .9rem; padding: 23px 1.2rem .4rem; }
+  .maker b { font-size: 1.35rem; }
   .away .stage { height: calc(var(--d) * 1.12); margin-top: 1.2rem; }
   .chit { padding: 1.2rem 1.1rem 1.4rem 1.6rem; }
   .row { grid-template-columns: 4.6rem minmax(0, 1fr); }
