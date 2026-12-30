@@ -53,6 +53,10 @@ async function open() {
     $('lock').hidden = true;
     $('room').hidden = false;
     draw();
+    if (new URLSearchParams(location.search).has('story')) { // sent here from inside Instagram
+      history.replaceState(null, '', location.pathname);
+      $('insta').click();
+    }
   } catch (err) {
     if (err.status !== 401) $('key-note').textContent = err.message;
     $('lock').hidden = false;
@@ -82,6 +86,10 @@ let picture = null; // the story picture as a file, once drawn
 const phone = matchMedia('(pointer: coarse)');
 const canSend = () => { try { return phone.matches && !!picture && navigator.canShare({ files: [picture] }); } catch (_) { return false; } };
 
+// Instagram and Facebook open links in a browser of their own. On Android it can neither share a picture nor save one.
+const inside = /Instagram/.test(navigator.userAgent) ? 'Instagram' : /FBAN|FBAV|FB_IAB/.test(navigator.userAgent) ? 'Facebook' : '';
+const android = /Android/.test(navigator.userAgent);
+
 /** Copies the link and says whether it really happened. */
 async function copy() {
   try { await navigator.clipboard.writeText(link); return true; } catch (_) { /* try the old way */ }
@@ -106,6 +114,8 @@ async function sharePicture(drawing, name, linked) {
   $('step-picture').textContent = 'Drawing the picture…';
   $('send-picture').disabled = true;
   delete $('send-picture').dataset.warned;
+  $('send-picture').hidden = false;
+  $('go-chrome').hidden = $('step-key').hidden = true;
   $('sharing').showModal();
   try {
     const canvas = await drawing;
@@ -114,10 +124,28 @@ async function sharePicture(drawing, name, linked) {
     $('picture').src = canvas.toDataURL('image/jpeg', .92);
     const sends = canSend();
     $('send-picture').textContent = !sends ? 'Save picture' : linked ? 'Copy link and share' : 'Share picture';
-    $('step-picture').textContent = sends ? 'Tap the button, then choose Instagram and Story.' : 'Easiest from your phone: open your box there and share. Or save the picture and move it over.';
+    $('step-picture').textContent = sends ? 'Tap the button, then choose Instagram and Story.'
+      : phone.matches ? 'Save the picture, then add it to your story.'
+      : 'Easiest from your phone: open your box there and share. Or save the picture and move it over.';
+    if (!sends && inside) moveOut(linked);
     $('send-picture').disabled = false;
   } catch (_) { $('sharing-note').textContent = 'The picture didn’t load. Close this and try again.'; }
 }
+/** The picture can't leave the app's own browser, so the page has to. */
+function moveOut(linked) {
+  const other = android ? 'Chrome' : 'Safari';
+  $('step-picture').textContent = `${inside}’s own browser can’t share pictures. Open this page in ${other}${android ? '' : ': tap the three dots at the top'}.`;
+  $('step-key').textContent = linked ? 'Type your key there. This picture comes up again, ready to share.' : 'Type your key there, play the song and tap Share again.';
+  $('step-key').hidden = false;
+  $('step-link').hidden = $('step-name').hidden = true;
+  $('send-picture').hidden = true;
+  $('go-chrome').hidden = !android;
+  if (linked) history.replaceState(null, '', '?story=1'); // goes along when the page is opened from the app's menu
+  $('go-chrome').href = `intent://${location.host}/${box}/box${linked ? '?story=1' : ''}#Intent;scheme=https;package=com.android.chrome;end`;
+}
+$('go-chrome').addEventListener('click', () => setTimeout(() => { // some versions of the app ignore the link
+  if (!document.hidden) $('sharing-note').textContent = 'Didn’t open? Tap the three dots at the top right, then “Open in Chrome” or “Open in external browser”.';
+}, 1500));
 $('share').addEventListener('click', async () => {
   if (!await copy()) return toast(link);
   $('share-word').textContent = 'Copied';
@@ -160,6 +188,7 @@ $('send-picture').addEventListener('click', async () => {
     else if (err.name !== 'AbortError') $('sharing-note').textContent = 'The share menu didn’t open. Hold the picture to save it, or open this page in Chrome or Safari.';
   }
 });
+$('sharing').addEventListener('close', () => history.replaceState(null, '', location.pathname));
 $('sharing-close').addEventListener('click', () => $('sharing').close());
 $('sharing').addEventListener('click', e => { if (e.target === $('sharing')) $('sharing').close(); });
 
