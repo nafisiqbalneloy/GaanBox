@@ -99,10 +99,26 @@ a { color: inherit; text-underline-offset: .22em; }
   mask: radial-gradient(circle at 0 9px, transparent 5px, #000 5.6px) 0 0 / 100% 18px;
 }
 
+/* ---------- ticket: a button cut from paper ---------- */
+.ticket { /* punched along both short ends; heights are whole numbers of 9px holes */
+  --hole: 3px;
+  display: inline-grid; place-items: center; height: 45px; padding: .2rem 1.5rem 0; border: 0; cursor: pointer; text-decoration: none;
+  font: 700 1.05rem/1 var(--wood); color: var(--botol); background: var(--kagoj); white-space: nowrap;
+  -webkit-mask: radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 0 0 / 51% 9px repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 100% 0 / 51% 9px repeat-y;
+  mask: radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 0 0 / 51% 9px repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 100% 0 / 51% 9px repeat-y;
+}
+.ticket[hidden] { display: none; }
+.ticket:hover { background: #f7f9ee; }
+.ticket.faint { background: #b9c8b4; }
+.ticket.faint:hover { background: #c8d5c2; }
+.ticket:active { translate: 0 1px; }
+.ticket:focus-visible { outline-offset: -7px; outline-width: 2px; }
+
 /* A phone is held closer than a desk screen: everything measured in rem comes down together.
    Fields stay at 16px or more, or iPhones zoom in when they are tapped. */
 @media (max-width: 760px) {
   html { font-size: 90%; }
+  .ticket { height: 36px; font-size: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

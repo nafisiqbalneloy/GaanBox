@@ -96,20 +96,6 @@ body { background: var(--botol); color: var(--kagoj); min-height: 100svh; }
 .flying { position: fixed; z-index: 400; pointer-events: none; }
 
 /* ---------- paper: a ticket and a stamp ---------- */
-.ticket { /* punched along both short ends; heights are whole numbers of 9px holes */
-  --hole: 3px;
-  display: inline-grid; place-items: center; height: 45px; padding: .2rem 1.5rem 0; border: 0; cursor: pointer; text-decoration: none;
-  font: 700 1.05rem/1 var(--wood); color: var(--botol); background: var(--kagoj); white-space: nowrap;
-  -webkit-mask: radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 0 0 / 51% 9px repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 100% 0 / 51% 9px repeat-y;
-  mask: radial-gradient(circle at 0 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 0 0 / 51% 9px repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--hole), #000 calc(var(--hole) + .5px)) 100% 0 / 51% 9px repeat-y;
-}
-.ticket[hidden] { display: none; }
-.ticket:hover { background: #f7f9ee; }
-.ticket.faint { background: #b9c8b4; }
-.ticket.faint:hover { background: #c8d5c2; }
-.ticket:active, .line-btn:active { translate: 0 1px; }
-.ticket:focus-visible { outline-offset: -7px; outline-width: 2px; }
-
 .line-btn { border: 2px solid var(--botol); background: none; padding: .5em .9em .36em; font: 700 1rem/1.1 var(--wood); color: var(--botol); cursor: pointer; }
 .line-btn:hover { background: var(--botol); color: var(--kagoj); }
 .letter-end { display: flex; align-items: center; gap: 1rem; min-height: 4rem; }
@@ -155,7 +141,6 @@ textarea[readonly] { position: absolute; width: 1px; height: 1px; opacity: 0; fo
   .top h1 { font-size: 1.55rem; margin-right: auto; }
   .top p { order: 1; flex-basis: 100%; }
   .top .ticket { padding-inline: .95rem; }
-  .ticket { height: 36px; font-size: 1rem; }
   .dig-tools { gap: .7rem 1rem; margin-top: 1rem; }
   .flip { height: 44px; }
   .player { margin-top: 1.8rem; }

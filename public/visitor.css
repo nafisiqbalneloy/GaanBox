@@ -4,7 +4,7 @@ body { background: var(--shorshe); color: var(--botol); }
   --d: min(86svh, 55vw, 900px);
   display: grid; grid-template-columns: minmax(0, 1fr) min(500px, 39vw);
   column-gap: clamp(2rem, 4.5vw, 5rem); max-width: 1560px; margin: 0 auto; padding-right: clamp(1.25rem, 5vw, 5.5rem);
-  overflow-x: clip;
+  overflow: clip;
 }
 
 .stage { position: sticky; top: 0; height: 100svh; }
@@ -59,7 +59,7 @@ textarea:focus { outline: 0; background-image: repeating-linear-gradient(transpa
 .done h2 { font: 800 15cqi/1.12 var(--wood); font-stretch: 100%; outline: 0; }
 .done p { font-size: 1.3rem; margin: .8rem 0 1.6rem; max-width: 26em; overflow-wrap: anywhere; }
 
-.foot { margin-top: 1.2rem; font-size: 1rem; display: flex; flex-wrap: wrap; gap: .3rem 1.6rem; }
+.foot { margin-top: 1.2rem; font-size: 1rem; display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; align-items: center; }
 
 /* ---------- the maker's tag, hung from the slip by a thread ---------- */
 .label-rim { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -86,7 +86,9 @@ textarea:focus { outline: 0; background-image: repeating-linear-gradient(transpa
 .address b { font: 700 1rem/1.4 var(--wood); }
 .make .note { margin-top: .9rem; min-height: 3.2rem; }
 .make .below { align-items: center; margin-top: .3rem; }
-.dropping .foot { visibility: hidden; }
+.dropping .under { visibility: hidden; }
+.away .maker { margin-top: 0; }
+.away .maker::after { display: none; } /* the slip it hung from is in the box now */
 
 @media (max-width: 860px) {
   .page { --d: min(64vw, 36svh, 480px); display: block; padding: 0 1.25rem; }

@@ -75,7 +75,8 @@ $('form').addEventListener('submit', async event => {
   }
 });
 
-const look = make('a', '', 'See an example box');
+const look = make('a', 'ticket');
+look.append(make('span', '', 'Look inside a box'));
 look.href = '/example';
 $('foot').append(look);
 for (const name of mine.all()) {
