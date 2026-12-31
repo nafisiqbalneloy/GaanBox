@@ -32,13 +32,14 @@ Some songs belong to a person, a bus ride, one bad winter. People rarely tell yo
 - The turntable follows YouTube: pause the song and the record slows to a stop.
 - You can spin the record by hand. It has weight.
 - Keep a song and its story gets a red **KEPT** stamp.
+- Your phone can tell you when a song lands. It never shows the title or the story on a locked screen.
 - Any song can go on your story, with the words that came with it.
 
 <img src="docs/phone.webp" alt="On a phone: leaving a song, the box, and two pictures for an Instagram story" width="100%">
 
 ## What it keeps
 
-The song, the story, the colour of the label and the date. Nothing about who sent it. Only the key opens a box, and the site stores a scrambled copy of the key that can't be turned back, so keep yours somewhere safe.
+The song, the story, the colour of the label and the date. Nothing about who sent it. If you turn on notifications, also the address your browser gives for them, until you turn them off. Only the key opens a box, and the site stores a scrambled copy of the key that can't be turned back, so keep yours somewhere safe.
 
 Want to see inside first? [Look through the example box.](https://gaanbaksho.vercel.app/example)
 

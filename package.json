@@ -15,7 +15,9 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
-    "@vercel/blob": "3.0.1"
+    "@vercel/blob": "3.0.1",
+    "@vercel/functions": "4.0.10",
+    "web-push": "4.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4"
