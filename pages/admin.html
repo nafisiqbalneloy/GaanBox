@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>All boxes, গানবাক্স</title>
+  <title>Admin, গানবাক্স</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#113d36">
@@ -31,9 +31,27 @@
   <div id="room" hidden>
     <header class="top">
       <h1 class="mark" lang="bn">গানবাক্স</h1>
-      <p id="sum"></p>
     </header>
     <main class="ledger">
+      <dl class="tally" id="tally"></dl>
+      <section class="growth" id="growth" aria-label="Growth">
+        <div class="tabs" id="what" role="group" aria-label="What to count">
+          <button data-what="boxes" aria-pressed="true">Boxes</button>
+          <button data-what="songs" aria-pressed="false">Songs</button>
+        </div>
+        <div class="chit sheet">
+          <div class="growth-top">
+            <p id="reading"></p>
+            <div class="spans" id="spans" role="group" aria-label="How far back">
+              <button data-span="7">7 days</button>
+              <button data-span="30">30 days</button>
+              <button data-span="0">All</button>
+            </div>
+          </div>
+          <div class="chart" id="chart" tabindex="0" role="group"></div>
+          <details class="figures"><summary>Show the numbers</summary><table><thead id="figures-head"></thead><tbody id="figures"></tbody></table></details>
+        </div>
+      </section>
       <div class="tabs" id="tabs" role="group" aria-label="Order of the list">
         <button data-by="madeAt" aria-pressed="true">Newest</button>
         <button data-by="songs" aria-pressed="false">Most songs</button>

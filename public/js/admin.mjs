@@ -1,5 +1,6 @@
 // The page for whoever looks after the site: every box and how full it is, never what is inside.
 import { make, day, ask } from './record.mjs';
+import { drawTally, drawGrowth } from './growth.mjs';
 
 const $ = id => document.getElementById(id);
 const LIMIT = 1024 ** 3; // what Neon's free plan stores per project
@@ -21,7 +22,6 @@ const when = t => {
 };
 
 function draw() {
-  $('sum').textContent = `${many(data.boxes, 'box')}, ${many(data.songs, 'song')}. This week: ${many(data.newBoxes, 'new box')}, ${many(data.newSongs, 'new song')}.`;
   const mb = data.bytes / 1024 ** 2;
   $('space').textContent = `The database holds ${mb.toFixed(mb < 10 ? 1 : 0)} MB, ${Math.max(.1, data.bytes / LIMIT * 100).toFixed(1)}% of the free 1 GB.`;
   const word = $('find').value.trim().toLowerCase().replace(/[\s_]+/g, '-');
@@ -64,7 +64,7 @@ function row(box) {
 
 async function open() {
   try {
-    data = await ask('GET', '/api/admin');
+    data = await ask('GET', `/api/admin?offset=${-new Date().getTimezoneOffset()}`);
   } catch (err) {
     $('room').hidden = true;
     $('lock').hidden = false;
@@ -80,6 +80,8 @@ async function open() {
   }
   $('lock').hidden = true;
   $('room').hidden = false;
+  drawTally(data);
+  drawGrowth(data);
   draw();
 }
 

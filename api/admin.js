@@ -9,17 +9,24 @@ const DAY = 24 * 60 * 60 * 1000;
 const MOST = 2000;
 
 module.exports = route({
-  // Every box with its counts. Song titles and stories are left out on purpose.
-  async GET({ req }) {
+  // Every box with its counts, and how many came each day. Song titles and stories are left out on purpose.
+  // ?offset= is the reader's minutes ahead of UTC, so that a day starts at their midnight.
+  async GET({ req, query: q }) {
     await admin.need(req);
-    const week = Date.now() - 7 * DAY;
+    const offset = Math.max(-840, Math.min(840, Math.trunc(Number(q.get('offset'))) || 0)) * 60 * 1000;
+    const today = Math.floor((Date.now() + offset) / DAY); // days are counted from 1 January 1970
     const [all] = await query(`SELECT (SELECT COUNT(*) FROM boxes) AS boxes, (SELECT COUNT(*) FROM songs) AS songs,
-      (SELECT COUNT(*) FROM boxes WHERE created_at > $1) AS new_boxes, (SELECT COUNT(*) FROM songs WHERE created_at > $1) AS new_songs,
-      pg_database_size(current_database()) AS bytes`, [week]);
+      (SELECT COUNT(DISTINCT box) FROM songs WHERE created_at >= $1) AS active,
+      pg_database_size(current_database()) AS bytes`, [(today - 6) * DAY - offset]);
+    const days = await query(`SELECT day, SUM(box) AS boxes, SUM(song) AS songs FROM (
+        SELECT (created_at + $1::bigint) / ${DAY} AS day, 1 AS box, 0 AS song FROM boxes
+        UNION ALL SELECT (created_at + $1::bigint) / ${DAY}, 0, 1 FROM songs
+      ) AS made GROUP BY day ORDER BY day`, [offset]);
     const rows = await query(`SELECT b.name, b.created_at, COUNT(s.id) AS songs, MAX(s.created_at) AS last_song
       FROM boxes b LEFT JOIN songs s ON s.box = b.id GROUP BY b.id ORDER BY b.created_at DESC LIMIT ${MOST}`);
     return {
-      boxes: Number(all.boxes), songs: Number(all.songs), newBoxes: Number(all.new_boxes), newSongs: Number(all.new_songs), bytes: Number(all.bytes),
+      boxes: Number(all.boxes), songs: Number(all.songs), active: Number(all.active), bytes: Number(all.bytes), today,
+      days: days.map(d => ({ day: Number(d.day), boxes: Number(d.boxes), songs: Number(d.songs) })),
       list: rows.map(r => ({ name: r.name, madeAt: Number(r.created_at), songs: Number(r.songs), lastSongAt: r.last_song === null ? null : Number(r.last_song) })),
     };
   },

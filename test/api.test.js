@@ -223,7 +223,7 @@ test('the admin sets a key once, sees counts but no stories, and can delete a bo
   assert.equal((await neloy('DELETE', '/api/admin?box=neloy')).status, 401);
 
   const seen = await me('GET', '/api/admin');
-  assert.deepEqual([seen.data.boxes, seen.data.songs, seen.data.newSongs], [2, 1, 1]);
+  assert.deepEqual([seen.data.boxes, seen.data.songs, seen.data.active], [2, 1, 1]);
   assert.deepEqual(seen.data.list.map(b => [b.name, b.songs, b.lastSongAt > 0]).sort(), [['empty', 0, false], ['neloy', 1, true]]);
   assert.ok(seen.data.bytes > 0);
   assert.doesNotMatch(seen.text, /Hidden|hash|salt|secret/);
@@ -237,4 +237,25 @@ test('the admin sets a key once, sees counts but no stories, and can delete a bo
   assert.equal((await me('GET', '/api/admin')).status, 401);
   assert.equal((await me('POST', '/api/admin', { password: ADMIN })).status, 200);
   assert.equal((await me('GET', '/api/admin')).status, 200);
+}));
+
+test('the admin sees how many boxes and songs came each day, by their own midnight', () => withSite(async browser => {
+  const code = 'one-time-code';
+  admin.use({ hash: crypto.createHash('sha256').update(code).digest('hex'), until: Date.now() + 60_000 });
+  const me = browser();
+  await me('POST', '/api/admin', { password: 'shob-baksho-dekhi', setup: code });
+  assert.deepEqual((await me('GET', '/api/admin')).data.days, []);
+
+  for (const name of ['first', 'second', 'quiet']) await makeBox(me, name);
+  for (const name of ['first', 'first', 'second']) await me('POST', `/api/songs?box=${name}`, song());
+  const late = Date.UTC(2026, 0, 10, 20); // 2 in the morning of the 11th in Dhaka
+  const tenth = Date.UTC(2026, 0, 10) / 864e5;
+  await db.query("UPDATE boxes SET created_at = $1 WHERE name <> 'quiet'", [late]);
+  await db.query("UPDATE songs SET created_at = $1 WHERE box = (SELECT id FROM boxes WHERE name = 'second')", [late]);
+
+  const { data } = await me('GET', '/api/admin');
+  assert.deepEqual(data.days, [{ day: tenth, boxes: 2, songs: 1 }, { day: data.today, boxes: 1, songs: 2 }]);
+  assert.equal(data.active, 1); // 'second' last got a song long ago, 'quiet' never did
+  assert.equal((await me('GET', '/api/admin?offset=360')).data.days[0].day, tenth + 1);
+  assert.equal((await me('GET', '/api/admin?offset=nonsense')).data.days[0].day, tenth);
 }));
