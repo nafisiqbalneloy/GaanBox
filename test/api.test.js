@@ -162,8 +162,17 @@ test('says what is missing, ignores bots, refuses junk, limits floods', () => wi
   assert.equal((await call('POST', '/api/songs?box=neloy', song({ story: 'x'.repeat(30000) }))).status, 413);
   await call('POST', '/api/songs?box=neloy', song({ website: 'http://spam.example' }));
   assert.deepEqual(await titles(call, 'neloy'), []);
-  for (let i = 0; i < 30; i++) assert.equal((await call('POST', '/api/songs?box=neloy', song())).status, 200);
+  for (let i = 0; i < 60; i++) assert.equal((await call('POST', '/api/songs?box=neloy', song())).status, 200);
   assert.equal((await call('POST', '/api/songs?box=neloy', song())).status, 429);
+  await makeBox(call, 'mitu');
+  assert.equal((await call('POST', '/api/songs?box=mitu', song())).status, 200); // other boxes stay open
+}));
+
+test('a whole class on one Wi-Fi can make boxes in the same hour', () => withSite(async browser => {
+  for (let i = 0; i < 40; i++) {
+    const res = await browser()('POST', '/api/box', { name: `student${i}`, password: KEY });
+    assert.equal(res.status, 200);
+  }
 }));
 
 test('nothing that identifies the sender is stored, and keys only as hashes', () => withSite(async browser => {

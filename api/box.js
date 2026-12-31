@@ -12,7 +12,7 @@ module.exports = route({
   async POST({ req, res }) {
     const { name: raw, password, old } = await readBody(req);
     const name = boxes.checkName(raw);
-    if (!throttle(req, old ? 'move' : 'box', 10, HOUR)) throw new Refuse(429, 'That’s enough for now. Try again in an hour.');
+    if (!throttle(req, old ? 'move' : 'box', old ? 10 : 100, HOUR)) throw new Refuse(429, 'That’s enough for now. Try again in an hour.');
 
     if (old === true) {
       const before = await oldBox.read();
@@ -30,7 +30,7 @@ module.exports = route({
     }
 
     const [{ n }] = await query('SELECT COUNT(*) AS n FROM boxes WHERE created_at > $1', [Date.now() - 24 * HOUR]);
-    if (Number(n) >= 500) throw new Refuse(503, 'A lot of boxes were made today. Try again tomorrow.');
+    if (Number(n) >= 2000) throw new Refuse(503, 'A lot of boxes were made today. Try again tomorrow.');
     const box = await boxes.create(name, await boxes.newKey(password));
     boxes.remember(req, res, box);
     return { name };

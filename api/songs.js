@@ -25,9 +25,12 @@ module.exports = route({
     if (body.website) return { ok: true }; // a field people cannot see; only bots fill it in
     const { value, error } = readSong(body);
     if (error) throw new Refuse(400, error);
-    if (!throttle(req, 'song', 30, HOUR)) throw new Refuse(429, 'That’s a lot of songs for one hour. Take a break and come back.');
     const now = Date.now();
     const name = boxes.cleanName(q.get('box'));
+    // A campus or a phone network can put hundreds of people behind one address, so the tight limit is per box.
+    if (!throttle(req, 'song', 400, HOUR) || !throttle(req, `song ${name}`, 60, HOUR)) {
+      throw new Refuse(429, 'That’s a lot of songs for one hour. Take a break and come back.');
+    }
     const added = await query(`INSERT INTO songs (id, box, title, artist, link, story, color, created_at)
       SELECT $1::uuid, b.id, $2::text, $3::text, $4::text, $5::text, $6::text, $7::bigint FROM boxes b
       WHERE b.name = $8

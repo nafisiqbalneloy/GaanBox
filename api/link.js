@@ -20,7 +20,7 @@ module.exports = route({
   async GET({ req, query }) {
     const link = cleanLink((query.get('url') || '').slice(0, 500));
     const source = link && SOURCES.find(([host]) => host.test(new URL(link).hostname));
-    if (!source || !throttle(req, 'link', 60, 60 * 60 * 1000)) return { title: '' };
+    if (!source || !throttle(req, 'link', 600, 60 * 60 * 1000)) return { title: '' };
     try {
       const reply = await fetch(source[1] + encodeURIComponent(link), { signal: AbortSignal.timeout(4000) });
       const { title } = reply.ok ? await reply.json() : {};
