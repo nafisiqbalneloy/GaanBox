@@ -163,27 +163,3 @@ textarea[readonly] { position: absolute; width: 1px; height: 1px; opacity: 0; fo
 .end { display: flex; flex-wrap: wrap; gap: .3rem 1.8rem; max-width: 1680px; margin: 0 auto; padding: 0 clamp(1.1rem, 3.5vw, 3.5rem) 2rem; }
 .end .text-btn { color: #a9c4b6; font-size: 1rem; }
 .nothing b { display: block; margin-top: .8rem; font: 700 1.1rem/1.4 var(--wood); color: var(--shidur-2); overflow-wrap: anywhere; }
-
-/* ---------- being told when a song lands ---------- */
-.bell { display: flex; align-items: center; justify-content: flex-start; gap: .6rem 1.4rem; max-width: 1680px; margin: 0 auto; padding: 0 clamp(1.1rem, 3.5vw, 3.5rem) 1.8rem; }
-.bell p { line-height: 1.4; }
-.bell .ticket { flex: none; background: var(--shorshe); }
-.bell .ticket:hover { background: #f0b944; }
-.bell-card { position: fixed; z-index: 450; right: clamp(1.1rem, 3.5vw, 3.5rem); bottom: 1.2rem; width: min(27rem, calc(100vw - 2rem)); filter: drop-shadow(0 .6rem 1.2rem rgb(0 0 0 / .45)); animation: rise .3s cubic-bezier(.3,.7,.2,1); }
-@keyframes rise { from { transform: translateY(40%); opacity: 0; } }
-.bell-card .chit { padding: 1.3rem 1.4rem 1.2rem 2rem; }
-.bell-card h2 { font: 800 1.6rem/1.2 var(--wood); font-stretch: 84%; }
-.bell-card p { margin: .3rem 0 1rem; }
-.bell-choice { display: flex; align-items: center; gap: 1.4rem; }
-.bell-card .btn { background: var(--shorshe); color: #2a2410; }
-.bell-card .btn:hover { background: #f0b944; }
-.bell-help { width: min(28rem, calc(100vw - 2rem)); }
-.bell-help .chit { display: block; }
-.bell-help h2 { margin-bottom: .5rem; }
-.bell-help .btn { margin: .9rem 0 .4rem; }
-.bell-help #help-app:not([hidden]) + #help-home { margin-top: 1rem; }
-.bell-help #bell-help-close { margin-top: .8rem; }
-@media (max-width: 760px) {
-  .bell { justify-content: space-between; }
-  .bell-card { right: 1rem; bottom: max(1rem, env(safe-area-inset-bottom)); }
-}

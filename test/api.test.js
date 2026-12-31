@@ -6,7 +6,6 @@ const { PGlite } = require('@electric-sql/pglite');
 const db = require('../lib/db');
 const boxes = require('../lib/boxes');
 const admin = require('../lib/admin');
-const bell = require('../lib/bell');
 const crypto = require('node:crypto');
 const oldBox = require('../lib/old-box');
 const { cleanLink } = require('../lib/song');
@@ -259,107 +258,4 @@ test('the admin sees how many boxes and songs came each day, by their own midnig
   assert.equal(data.active, 1); // 'second' last got a song long ago, 'quiet' never did
   assert.equal((await me('GET', '/api/admin?offset=360')).data.days[0].day, tenth + 1);
   assert.equal((await me('GET', '/api/admin?offset=nonsense')).data.days[0].day, tenth);
-}));
-
-/** A browser that asked to be told, and can read what is sent to it. */
-function listener(host = 'fcm.googleapis.com') {
-  const ecdh = crypto.createECDH('prime256v1');
-  const p256dh = ecdh.generateKeys().toString('base64url');
-  const auth = crypto.randomBytes(16).toString('base64url');
-  const endpoint = `https://${host}/send/${crypto.randomUUID()}`;
-  return { address: { endpoint, keys: { p256dh, auth } }, endpoint,
-    read: body => JSON.parse(require('http_ece').decrypt(body, { version: 'aes128gcm', privateKey: ecdh, dh: p256dh, authSecret: auth })) };
-}
-/** Collects what would go to the push services. */
-function catchPosts(status = () => 201) {
-  const sent = [];
-  bell.use(async (url, init) => { sent.push({ url, ...init }); return new Response(null, { status: status(url) }); });
-  sent.wait = async n => {
-    for (let i = 0; i < 100 && sent.length < n; i++) await new Promise(r => setTimeout(r, 20));
-    await new Promise(r => setTimeout(r, 60)); // and nothing more
-    assert.equal(sent.length, n);
-  };
-  return sent;
-}
-
-test('a song rings the owner’s phone, without saying what it is', () => withSite(async browser => {
-  const sent = catchPosts();
-  const [neloy, friend] = [browser(), browser()];
-  await makeBox(neloy, 'neloy');
-  const phone = listener();
-  const { key } = (await neloy('GET', '/api/bell?box=neloy')).data;
-  assert.equal(Buffer.from(key, 'base64url').length, 65);
-  assert.equal((await neloy('GET', '/api/bell?box=neloy')).data.key, key, 'the key stays the same');
-  for (let i = 0; i < 2; i++) assert.equal((await neloy('POST', '/api/bell?box=neloy', phone.address)).status, 200);
-
-  assert.equal((await friend('POST', '/api/songs?box=neloy', song({ title: 'Secret title', story: 'Secret story' }))).status, 200);
-  await sent.wait(1);
-  assert.equal(sent[0].url, phone.endpoint);
-  assert.deepEqual(phone.read(sent[0].body), { box: 'neloy', body: 'Someone dropped a song in your box.', quiet: false });
-
-  // Signed with the site's own key, for this push service only.
-  const [, token, k] = sent[0].headers.Authorization.match(/^vapid t=(.+), k=(.+)$/);
-  assert.equal(k, key);
-  const [head, claims, signature] = token.split('.');
-  const raw = Buffer.from(key, 'base64url');
-  const jwk = { kty: 'EC', crv: 'P-256', x: raw.subarray(1, 33).toString('base64url'), y: raw.subarray(33).toString('base64url') };
-  assert.ok(crypto.verify('sha256', Buffer.from(`${head}.${claims}`), { key: crypto.createPublicKey({ key: jwk, format: 'jwk' }), dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url')));
-  assert.equal(JSON.parse(Buffer.from(claims, 'base64url')).aud, 'https://fcm.googleapis.com');
-
-  // A second one soon after makes no sound; after a while it does again.
-  await friend('POST', '/api/songs?box=neloy', song());
-  await sent.wait(2);
-  assert.deepEqual(phone.read(sent[1].body), { box: 'neloy', body: 'Someone dropped a song. 2 are waiting to be played.', quiet: true });
-  await db.query('UPDATE bells SET rang_at = rang_at - 600001');
-  await friend('POST', '/api/songs?box=neloy', song());
-  await sent.wait(3);
-  assert.equal(phone.read(sent[2].body).quiet, false);
-
-  assert.equal((await neloy('DELETE', '/api/bell?box=neloy', { endpoint: phone.endpoint })).status, 200);
-  await friend('POST', '/api/songs?box=neloy', song());
-  await sent.wait(3);
-}));
-
-test('only the owner can listen, and only through a real push service', () => withSite(async browser => {
-  const sent = catchPosts();
-  const [neloy, mitu] = [browser(), browser()];
-  await makeBox(neloy, 'neloy');
-  await makeBox(mitu, 'mitu');
-  for (const [method, body] of [['GET'], ['POST', listener().address], ['DELETE', { endpoint: 'x' }]]) {
-    assert.equal((await mitu(method, '/api/bell?box=neloy', body)).status, 401, method);
-  }
-  const good = listener().address;
-  for (const endpoint of ['http://fcm.googleapis.com/a', 'https://localhost/a', 'https://169.254.169.254/', 'https://fcm.googleapis.com.evil.example/a', 'https://evil.example/push.apple.com',
-    'https://fcm.googleapis.com:8443/a', 'https://evilpush.apple.com/a', 'nonsense', null]) {
-    assert.equal((await neloy('POST', '/api/bell?box=neloy', { ...good, endpoint })).status, 400, String(endpoint));
-  }
-  assert.equal((await neloy('POST', '/api/bell?box=neloy', { endpoint: good.endpoint })).status, 400, 'without keys');
-  for (const host of ['web.push.apple.com', 'updates.push.services.mozilla.com', 'wns2-sg2p.notify.windows.com']) {
-    assert.equal((await neloy('POST', '/api/bell?box=neloy', listener(host).address)).status, 200, host);
-  }
-  await mitu('POST', '/api/songs?box=mitu', song());
-  await sent.wait(0);
-  await mitu('POST', '/api/songs?box=neloy', song());
-  await sent.wait(3);
-}));
-
-test('dead addresses are forgotten, a failing service loses no song, and a deleted box is silent', () => withSite(async browser => {
-  const neloy = browser();
-  await makeBox(neloy, 'neloy');
-  const [gone, flaky] = [listener(), listener()];
-  const sent = catchPosts(url => { if (url === gone.endpoint) return 410; throw new Error('no answer'); });
-  for (const p of [gone, flaky]) await neloy('POST', '/api/bell?box=neloy', p.address);
-  assert.equal((await neloy('POST', '/api/songs?box=neloy', song())).status, 200);
-  await sent.wait(2);
-  assert.deepEqual((await db.query('SELECT endpoint FROM bells')).map(b => b.endpoint), [flaky.endpoint]);
-  for (let i = 0; i < 12; i++) await neloy('POST', '/api/bell?box=neloy', listener().address);
-  assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM bells'))[0].n, 10);
-  await neloy('DELETE', '/api/box?box=neloy');
-  assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM bells'))[0].n, 0);
-}));
-
-test('on a Home Screen, the icon opens the box it was added from', () => withSite(async browser => {
-  const start = async q => (await browser()('GET', `/api/manifest${q}`)).data.start_url;
-  assert.equal(await start('?name=neloy-khan'), '/neloy-khan/box');
-  for (const q of ['', '?name=example', '?name=//evil.example', '?name=%3Cb%3E']) assert.equal(await start(q), '/', q);
 }));

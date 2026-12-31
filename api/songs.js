@@ -1,8 +1,6 @@
 'use strict';
 
 const crypto = require('node:crypto');
-const { waitUntil } = require('@vercel/functions');
-const bell = require('../lib/bell');
 const boxes = require('../lib/boxes');
 const { query } = require('../lib/db');
 const { route, Refuse, readBody, throttle } = require('../lib/http');
@@ -38,13 +36,12 @@ module.exports = route({
       WHERE b.name = $8
         AND (SELECT COUNT(*) FROM songs s WHERE s.box = b.id) < ${ROOM}
         AND (SELECT COUNT(*) FROM songs s WHERE s.box = b.id AND s.created_at > $9::bigint) < ${PER_DAY}
-      RETURNING box`,
+      RETURNING id`,
     [crypto.randomUUID(), value.title, value.artist, value.link, value.story, value.color, now, name, now - 24 * HOUR]);
     if (!added.length) {
       await boxes.need(name);
       throw new Refuse(503, 'The box is full for today. Try again tomorrow.');
     }
-    waitUntil(bell.ring({ id: added[0].box, name })); // after the answer, so the sender never waits for it
     return { ok: true };
   },
 
