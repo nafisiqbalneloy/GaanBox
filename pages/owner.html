@@ -7,6 +7,8 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#113d36">
   <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/app-180.png">
+  <link rel="manifest" href="/api/manifest?name=__NAME__">
   <link rel="preload" href="/fonts/anek-bengali.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/owner.css">
@@ -92,7 +94,11 @@
       </article>
       <p class="hint" id="hint">Pick a record. The story it came with opens here.</p>
     </main>
-    <footer class="end" id="end"><button class="text-btn" id="close">Lock on this device</button> <button class="text-btn" id="remove">Delete this box</button></footer>
+    <div class="bell" id="bell" hidden>
+      <p>Know the moment a song lands in your box.</p>
+      <button class="ticket" id="bell-on"><span>Notify me</span></button>
+    </div>
+    <footer class="end" id="end"><button class="text-btn" id="bell-off" hidden>Turn off notifications</button> <button class="text-btn" id="close">Lock on this device</button> <button class="text-btn" id="remove">Delete this box</button></footer>
   </div>
   <dialog class="sharing" id="sharing" aria-labelledby="sharing-title">
     <div class="chit">
@@ -112,6 +118,32 @@
         <p id="sharing-note" role="status"></p>
         <button class="text-btn" id="sharing-close">Close</button>
       </div>
+    </div>
+  </dialog>
+  <div class="bell-spot" role="status"><div class="bell-card" id="bell-card" hidden>
+    <div class="chit">
+      <h2 id="bell-title">Link copied</h2>
+      <p>Want to know when a song lands?</p>
+      <div class="bell-choice"><button class="btn" id="bell-yes">Notify me</button> <button class="text-btn" id="bell-no">Not now</button></div>
+    </div>
+  </div></div>
+  <dialog class="sharing bell-help" id="bell-help" aria-labelledby="help-title">
+    <div class="chit">
+      <h2 id="help-title">Almost there</h2>
+      <div id="help-app" hidden>
+        <p>This app’s own browser can’t send notifications.<span id="help-app-iphone"> Open this page in Safari first: tap the three dots at the top.</span></p>
+        <a class="btn play" id="help-chrome" hidden>Open in Chrome</a>
+      </div>
+      <div id="help-home" hidden>
+        <p>An iPhone or iPad only allows notifications from its Home Screen.</p>
+        <ol>
+          <li>Tap Share. If you don’t see it, tap the three dots first.</li>
+          <li>Choose “Add to Home Screen”.</li>
+          <li>Open <span lang="bn">গানবাক্স</span> from there, type your key, and tap Notify me.</li>
+        </ol>
+        <p>It needs iOS 16.4 or newer.</p>
+      </div>
+      <button class="text-btn" id="bell-help-close">Close</button>
     </div>
   </dialog>
   <p class="toast" id="toast" role="status"></p>

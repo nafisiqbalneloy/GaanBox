@@ -1,6 +1,7 @@
 import { makeRecord, makeSleeve, print, turntable, make, go, wait, ask, day, calm, mine } from './record.mjs';
 import { embedFor } from './links.mjs';
 import { drawInvite, drawSong } from './story.mjs';
+import { setBell } from './bell.mjs';
 import { songs as samples } from './example.mjs';
 
 const { box } = document.body.dataset;
@@ -26,6 +27,8 @@ function toast(text) {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => $('toast').classList.remove('on'), 3200);
 }
+
+const bell = example ? null : setBell({ box, toast });
 
 /** Runs a request; a lapsed session sends the owner back to the lock. */
 async function tell(...args) {
@@ -53,6 +56,7 @@ async function open() {
     $('lock').hidden = true;
     $('room').hidden = false;
     draw();
+    bell.ready();
     if (new URLSearchParams(location.search).has('story')) { // sent here from inside Instagram
       history.replaceState(null, '', location.pathname);
       $('insta').click();
@@ -77,7 +81,24 @@ $('key-form').addEventListener('submit', async e => {
     go($('key-form'), [0, -10, 9, -6, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), 340, 'ease-out');
   }
 });
-$('close').addEventListener('click', async () => { await tell('DELETE', `/api/key?box=${box}`); location.reload(); });
+$('close').addEventListener('click', async () => {
+  await bell?.forget().catch(() => {}); // a locked box tells nobody
+  await tell('DELETE', `/api/key?box=${box}`);
+  location.reload();
+});
+
+/** Songs that land while the box is open slip in without moving the one in front. */
+navigator.serviceWorker?.addEventListener('message', async e => {
+  if (e.data?.landed !== box || $('room').hidden) return;
+  const { songs: now } = await tell('GET', `/api/songs?box=${box}`);
+  const fresh = now.filter(s => !songs.some(have => have.id === s.id));
+  if (!fresh.length) return;
+  const front = list()[at];
+  songs = [...fresh, ...songs];
+  at = Math.max(0, list().indexOf(front));
+  draw();
+});
+navigator.serviceWorker?.startMessages();
 
 /* ---------- share ---------- */
 
@@ -150,7 +171,7 @@ $('share').addEventListener('click', async () => {
   if (!await copy()) return toast(link);
   $('share-word').textContent = 'Copied';
   setTimeout(() => { $('share-word').textContent = 'Copy link'; }, 2200);
-  toast('Link copied. Send it to someone.');
+  if (!bell?.offer('Link copied')) toast('Link copied. Send it to someone.');
 });
 $('insta').addEventListener('click', () => sharePicture(drawInvite({ who: document.body.dataset.who, address }), `gaanbaksho-${box}`, true));
 $('tell').addEventListener('click', () => sharePicture(drawSong({ song: playing.song }), 'gaanbaksho-song', false));
@@ -517,6 +538,7 @@ $('remove').addEventListener('click', async e => {
     e.target.textContent = `Sure? The box and all ${songs.length} songs go for good`;
     return;
   }
+  await bell?.forget().catch(() => {});
   await tell('DELETE', `/api/box?box=${box}`);
   mine.drop(box);
   location.href = '/';

@@ -1,6 +1,7 @@
 'use strict';
 
 const crypto = require('node:crypto');
+const bell = require('../lib/bell');
 const boxes = require('../lib/boxes');
 const { query } = require('../lib/db');
 const { route, Refuse, readBody, throttle } = require('../lib/http');
@@ -11,6 +12,11 @@ const PER_DAY = 200;
 const ROOM = 3000;
 const GONE = 'That song is no longer in the box.';
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+/** Lets work go on after the answer is sent, so the sender never waits for it. */
+async function later(work) {
+  try { (await import('@vercel/functions')).waitUntil(work); } catch (err) { console.error(err); }
+}
 
 function songId(q) {
   const id = q.get('id') || '';
@@ -36,12 +42,13 @@ module.exports = route({
       WHERE b.name = $8
         AND (SELECT COUNT(*) FROM songs s WHERE s.box = b.id) < ${ROOM}
         AND (SELECT COUNT(*) FROM songs s WHERE s.box = b.id AND s.created_at > $9::bigint) < ${PER_DAY}
-      RETURNING id`,
+      RETURNING box`,
     [crypto.randomUUID(), value.title, value.artist, value.link, value.story, value.color, now, name, now - 24 * HOUR]);
     if (!added.length) {
       await boxes.need(name);
       throw new Refuse(503, 'The box is full for today. Try again tomorrow.');
     }
+    await later(bell.ring({ id: added[0].box, name }));
     return { ok: true };
   },
 
